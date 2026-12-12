@@ -131,7 +131,7 @@ camcalc/
 
 ```bash
 pnpm exec wrangler login
-pnpm exec wrangler pages project create camcalc
+pnpm exec wrangler pages project create camcal
 pnpm pages:deploy
 ```
 
