@@ -1,0 +1,790 @@
+import { fmt, fmtDimension, fmtMm, fmtRange, clamp } from '../lib/format';
+import type { CalcResult, Inputs } from '../lib/types';
+import { Icon } from './ui';
+
+const CX = 360;
+const LENS_Y = 154;
+const PLANE_Y = 430;
+const MAX_W = 310;
+const MAX_D = 58;
+const PERSPECTIVE = 0.8;
+const DIM_X = 566;
+const COLOR_FOV = '#1668e3';
+const COLOR_FOV_FAIL = '#d92d20';
+const COLOR_REQUIRED = '#b45309';
+
+type Point = [number, number];
+
+interface Footprint {
+  frontY: number;
+  backY: number;
+  frontLeft: Point;
+  frontRight: Point;
+  backLeft: Point;
+  backRight: Point;
+  points: string;
+}
+
+function footprint(width: number, depth: number): Footprint {
+  const frontY = PLANE_Y + depth / 2;
+  const backY = PLANE_Y - depth / 2;
+  const frontHalf = width / 2;
+  const backHalf = (width * PERSPECTIVE) / 2;
+  const frontLeft: Point = [CX - frontHalf, frontY];
+  const frontRight: Point = [CX + frontHalf, frontY];
+  const backLeft: Point = [CX - backHalf, backY];
+  const backRight: Point = [CX + backHalf, backY];
+
+  return {
+    frontY,
+    backY,
+    frontLeft,
+    frontRight,
+    backLeft,
+    backRight,
+    points: `${frontLeft[0]},${frontLeft[1]} ${frontRight[0]},${frontRight[1]} ${backRight[0]},${backRight[1]} ${backLeft[0]},${backLeft[1]}`,
+  };
+}
+
+function pointString(point: Point): string {
+  return `${point[0]},${point[1]}`;
+}
+
+export function Diagram({
+  inputs,
+  result,
+}: {
+  inputs: Inputs;
+  result: CalcResult;
+}) {
+  const valid = result.valid;
+  const height = result.height;
+  const fovW = valid && Number.isFinite(result.fov.widthMm) ? result.fov.widthMm : 126.7;
+  const fovH = valid && Number.isFinite(result.fov.heightMm) ? result.fov.heightMm : 106;
+  const symbolW = valid && Number.isFinite(result.symbol.widthMm) ? result.symbol.widthMm : 40;
+  const symbolH = valid && Number.isFinite(result.symbol.heightMm) ? result.symbol.heightMm : 15;
+  const reqW = valid && Number.isFinite(result.requiredFov.widthMm) ? result.requiredFov.widthMm : 48;
+  const reqH = valid && Number.isFinite(result.requiredFov.heightMm) ? result.requiredFov.heightMm : 21.6;
+
+  const sceneW = Math.max(fovW, reqW, symbolW, 1);
+  const sceneD = Math.max(fovH, reqH, symbolH, 1);
+  const drawW = clamp((fovW / sceneW) * MAX_W, 16, MAX_W);
+  const drawD = clamp((fovH / sceneD) * MAX_D, 12, MAX_D);
+  const drawReqW = clamp((reqW / sceneW) * MAX_W, 12, MAX_W);
+  const drawReqD = clamp((reqH / sceneD) * MAX_D, 8, MAX_D);
+  const drawSymbolW = clamp((symbolW / sceneW) * MAX_W, 9, MAX_W);
+  const drawSymbolD = clamp((symbolH / sceneD) * MAX_D, 5, MAX_D);
+
+  const fovShape = footprint(drawW, drawD);
+  const reqShape = footprint(drawReqW, drawReqD);
+  const symbolShape = footprint(drawSymbolW, drawSymbolD);
+
+  const coverageOk = valid && fovW >= reqW && fovH >= reqH;
+  const fovColor = coverageOk ? COLOR_FOV : COLOR_FOV_FAIL;
+  const coverageCheck = result.checks.find((item) => item.id === 'fov');
+  const barcodeName =
+    inputs.barcode.presetId === 'custom'
+      ? '自定义条码'
+      : inputs.barcode.presetId === 'code128'
+        ? 'Code 128'
+        : inputs.barcode.presetId === 'ean13'
+          ? 'EAN-13'
+          : inputs.barcode.presetId === 'qr'
+            ? 'QR Code'
+            : inputs.barcode.presetId === 'datamatrix'
+              ? 'DataMatrix'
+              : '条码';
+
+  const apertureLeft: Point = [CX - 17, LENS_Y];
+  const apertureRight: Point = [CX + 17, LENS_Y];
+  const wdMid = (LENS_Y + PLANE_Y) / 2;
+  const coneFront = `${pointString(apertureLeft)} ${pointString(fovShape.frontLeft)} ${pointString(fovShape.frontRight)} ${pointString(apertureRight)}`;
+  const coneBack = `${pointString(apertureLeft)} ${pointString(fovShape.backLeft)} ${pointString(fovShape.backRight)} ${pointString(apertureRight)}`;
+
+  const barWidth = Math.max(1, Math.min(3, drawSymbolW / 55));
+  const barCount = Math.max(5, Math.min(17, Math.round(drawSymbolW / 8)));
+
+  const bars = Array.from({ length: barCount }, (_, index) => index)
+    .filter((index) => index % 2 === 0)
+    .map((index) => {
+      const t = (index + 0.5) / barCount;
+      const xFront = CX - drawSymbolW / 2 + t * drawSymbolW;
+      const xBack =
+        CX - (drawSymbolW * PERSPECTIVE) / 2 +
+        t * drawSymbolW * PERSPECTIVE;
+      return { xFront, xBack };
+    });
+
+  const is2D = inputs.barcode.kind === '2D';
+  const gridCount = 8;
+  const horizontalGrid = Array.from(
+    { length: gridCount - 1 },
+    (_, index) => (index + 1) / gridCount,
+  );
+  const verticalGrid = Array.from(
+    { length: gridCount - 1 },
+    (_, index) => (index + 1) / gridCount,
+  );
+
+  const extensionStartX = CX + Math.max(drawW, drawReqW, 40) / 2 + 8;
+  const fovLabel = valid
+    ? `FOV ${fmtDimension(fovW)} × ${fmtDimension(fovH)} mm${height ? '（对焦面）' : ''}`
+    : '参数无效 · 请检查工作距离';
+  const wdLabel = height
+    ? fmtRange(
+        height.nearWorkingDistanceMm,
+        height.farWorkingDistanceMm,
+      )
+    : fmtMm(result.workingDistanceMm);
+  const heightBracketTop = 404;
+  const heightBracketBottom = 482;
+  const heightBracketMinY =
+    height && height.maxHeightMm > 0
+      ? heightBracketBottom -
+        (heightBracketBottom - heightBracketTop) *
+          (height.minHeightMm / height.maxHeightMm)
+      : heightBracketTop;
+  const heightBracketMidY = (heightBracketMinY + heightBracketTop) / 2;
+
+  const statusLabel = !valid
+    ? '参数无效'
+    : coverageOk
+      ? '视场合格'
+      : '视场不足';
+  const statusTone = !valid ? 'warn' : coverageOk ? 'pass' : 'fail';
+
+  return (
+    <section className="card diagram-card">
+      <div className="card-head diagram-head">
+        <div>
+          <h2>相机工况示意</h2>
+          <p>3D 透视示意 · 非等比例</p>
+        </div>
+        <div className="diagram-tags">
+          <span className="tag tag--neutral">f {fmt(result.focalLengthMm, 1)} mm</span>
+          <span className="tag tag--neutral">WD {wdLabel} mm</span>
+          <span className={`tag tag--${statusTone}`}>{statusLabel}</span>
+        </div>
+      </div>
+
+      <div className="diagram-stage">
+        <svg
+          className="diagram"
+          viewBox="0 0 720 560"
+          role="img"
+          aria-labelledby="diagram-title diagram-desc"
+        >
+          <title id="diagram-title">工业相机工况示意图</title>
+          <desc id="diagram-desc">
+            相机通过焦距 {fmt(result.focalLengthMm, 1)} 毫米镜头，在{' '}
+            {fmtMm(result.workingDistanceMm)} 毫米工作距离处形成{' '}
+            {fmtMm(fovW)} × {fmtMm(fovH)} 毫米视场，检测 {barcodeName}{' '}
+            {fmtMm(inputs.barcode.widthMm)} × {fmtMm(inputs.barcode.heightMm)}{' '}
+            毫米。
+            {height
+              ? `货物高度范围 ${fmtMm(height.minHeightMm)} 到 ${fmtMm(height.maxHeightMm)} 毫米，实际工作距离 ${fmtRange(height.nearWorkingDistanceMm, height.farWorkingDistanceMm)} 毫米。`
+              : ''}
+          </desc>
+
+          <defs>
+            <pattern
+              id="diagramGrid"
+              width="24"
+              height="24"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d="M 24 0 L 0 0 0 24"
+                fill="none"
+                stroke="#e8edf5"
+                strokeWidth="1"
+              />
+            </pattern>
+            <linearGradient id="fovBlue" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={COLOR_FOV} stopOpacity="0.18" />
+              <stop offset="100%" stopColor={COLOR_FOV} stopOpacity="0.04" />
+            </linearGradient>
+            <linearGradient id="fovRed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={COLOR_FOV_FAIL} stopOpacity="0.2" />
+              <stop
+                offset="100%"
+                stopColor={COLOR_FOV_FAIL}
+                stopOpacity="0.05"
+              />
+            </linearGradient>
+            <marker
+              id="dimArrow"
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="5"
+              markerHeight="5"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+            </marker>
+          </defs>
+
+          <rect width="720" height="560" fill="url(#diagramGrid)" />
+
+          {/* mounting rail */}
+          <g stroke="#94a3b8">
+            <path d="M 208 22 H 508" strokeWidth="2" />
+            {Array.from({ length: 11 }, (_, index) => (
+              <path
+                key={index}
+                d={`M ${222 + index * 26} 22 l 6 -8`}
+                strokeWidth="1"
+                opacity="0.55"
+              />
+            ))}
+          </g>
+          <rect x="348" y="20" width="24" height="24" rx="3" fill="#64748b" />
+          <rect x="352" y="24" width="4" height="4" rx="2" fill="#cbd5e1" />
+          <rect x="364" y="24" width="4" height="4" rx="2" fill="#cbd5e1" />
+
+          {/* conveyor */}
+          <g>
+            <polygon
+              points="70,482 650,482 590,400 130,400"
+              fill="#dbe3ee"
+            />
+            <path
+              d="M 70 482 H 650 L 590 400 H 130 Z"
+              fill="none"
+              stroke="#c3ccda"
+              strokeWidth="1"
+            />
+            <path
+              d="M 130 400 H 590"
+              stroke="#eef2f7"
+              strokeWidth="1.5"
+              opacity="0.8"
+            />
+            {[0.2, 0.4, 0.6, 0.8].map((t) => (
+              <path
+                key={t}
+                d={`M ${130 + (70 - 130) * t} ${400 + (482 - 400) * t} L ${590 + (650 - 590) * t} ${400 + (482 - 400) * t}`}
+                stroke="#c9d2df"
+                strokeWidth="1"
+                opacity="0.6"
+              />
+            ))}
+            <path
+              d="M 70 482 H 650 L 650 502 H 70 Z"
+              fill="#b8c3d3"
+            />
+            <path d="M 70 482 H 650" stroke="#94a3b8" strokeWidth="1.5" />
+            <circle cx="88" cy="492" r="9" fill="#94a3b8" />
+            <circle cx="632" cy="492" r="9" fill="#94a3b8" />
+            <circle cx="88" cy="492" r="3.5" fill="#e2e8f0" />
+            <circle cx="632" cy="492" r="3.5" fill="#e2e8f0" />
+            <g
+              stroke="#8795a8"
+              strokeWidth="1.6"
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0.9"
+            >
+              <path d="M 500 448 l 7 4 -7 4" />
+              <path d="M 528 448 l 7 4 -7 4" />
+              <path d="M 556 448 l 7 4 -7 4" />
+            </g>
+            <text
+              x="106"
+              y="497"
+              fontSize="8.5"
+              letterSpacing="2.2"
+              fill="#7c8ca1"
+            >
+              CONVEYOR
+            </text>
+          </g>
+
+          {height ? (
+            <g>
+              <path
+                d={`M 56 482 V ${heightBracketTop}`}
+                stroke={COLOR_REQUIRED}
+                strokeWidth="1"
+                strokeDasharray="3 4"
+                opacity="0.32"
+              />
+              <path
+                d={`M 56 ${heightBracketMinY} V ${heightBracketTop}`}
+                stroke={COLOR_REQUIRED}
+                strokeWidth="1.8"
+                opacity="0.85"
+              />
+              <path
+                d={`M 51 ${heightBracketMinY} H 61 M 51 ${heightBracketTop} H 61`}
+                stroke={COLOR_REQUIRED}
+                strokeWidth="1.1"
+                opacity="0.85"
+              />
+              <text
+                x="66"
+                y={heightBracketMidY - 2}
+                fontSize="8.5"
+                fill={COLOR_REQUIRED}
+                fontWeight="700"
+              >
+                货高
+              </text>
+              <text
+                x="66"
+                y={heightBracketMidY + 10}
+                fontSize="8.5"
+                fill={COLOR_REQUIRED}
+              >
+                {fmtMm(height.minHeightMm)}–{fmtMm(height.maxHeightMm)} mm
+              </text>
+            </g>
+          ) : null}
+
+          {/* required field of view */}
+          <g>
+            <polygon
+              points={reqShape.points}
+              fill={COLOR_REQUIRED}
+              fillOpacity="0.035"
+              stroke={COLOR_REQUIRED}
+              strokeWidth="1.4"
+              strokeDasharray="5 4"
+            />
+            {drawReqW > 62 ? (
+              <text
+                x={CX - drawReqW / 2 + 3}
+                y={reqShape.backY - 7}
+                fontSize="9"
+                fill={COLOR_REQUIRED}
+                stroke="#ffffff"
+                strokeWidth="3.5"
+                paintOrder="stroke"
+              >
+                需求视场
+              </text>
+            ) : null}
+          </g>
+
+          {/* light cone + rays */}
+          <g>
+            <polygon
+              points={coneFront}
+              fill={fovColor}
+              fillOpacity="0.055"
+            />
+            <polygon
+              points={coneBack}
+              fill={fovColor}
+              fillOpacity="0.035"
+            />
+            <g stroke={fovColor} strokeWidth="1.1" fill="none">
+              <path
+                d={`M ${apertureLeft[0]} ${apertureLeft[1]} L ${fovShape.frontLeft[0]} ${fovShape.frontLeft[1]}`}
+                opacity="0.5"
+              />
+              <path
+                d={`M ${apertureRight[0]} ${apertureRight[1]} L ${fovShape.frontRight[0]} ${fovShape.frontRight[1]}`}
+                opacity="0.5"
+              />
+              <path
+                d={`M ${apertureLeft[0]} ${apertureLeft[1]} L ${fovShape.backLeft[0]} ${fovShape.backLeft[1]}`}
+                opacity="0.25"
+                strokeDasharray="4 5"
+              />
+              <path
+                d={`M ${apertureRight[0]} ${apertureRight[1]} L ${fovShape.backRight[0]} ${fovShape.backRight[1]}`}
+                opacity="0.25"
+                strokeDasharray="4 5"
+              />
+            </g>
+          </g>
+
+          {/* field of view footprint */}
+          <g>
+            <polygon
+              points={fovShape.points}
+              fill={coverageOk ? 'url(#fovBlue)' : 'url(#fovRed)'}
+              stroke={fovColor}
+              strokeWidth="1.6"
+            />
+            <path
+              d={`M ${fovShape.frontLeft[0]} ${fovShape.frontLeft[1]} L ${fovShape.backLeft[0]} ${fovShape.backLeft[1]}`}
+              stroke={fovColor}
+              strokeWidth="1"
+              opacity="0.55"
+            />
+            <path
+              d={`M ${fovShape.frontRight[0]} ${fovShape.frontRight[1]} L ${fovShape.backRight[0]} ${fovShape.backRight[1]}`}
+              stroke={fovColor}
+              strokeWidth="1"
+              opacity="0.55"
+            />
+          </g>
+
+          {/* barcode */}
+          <g>
+            <polygon
+              points={symbolShape.points}
+              fill="#ffffff"
+              stroke="#8b9aad"
+              strokeWidth="0.9"
+            />
+            {is2D ? (
+              <g stroke="#0f172a" strokeWidth={barWidth} opacity="0.78">
+                {horizontalGrid.map((t) => {
+                  const depthWidth =
+                    drawSymbolW * (PERSPECTIVE + t * (1 - PERSPECTIVE));
+                  const y =
+                    symbolShape.backY +
+                    t * (symbolShape.frontY - symbolShape.backY);
+                  return (
+                    <path
+                      key={`h-${t}`}
+                      d={`M ${CX - depthWidth / 2} ${y} H ${CX + depthWidth / 2}`}
+                    />
+                  );
+                })}
+                {verticalGrid.map((t) => {
+                  const xFront =
+                    CX - drawSymbolW / 2 + t * drawSymbolW;
+                  const xBack =
+                    CX -
+                    (drawSymbolW * PERSPECTIVE) / 2 +
+                    t * drawSymbolW * PERSPECTIVE;
+                  return (
+                    <path
+                      key={`v-${t}`}
+                      d={`M ${xFront} ${symbolShape.frontY} L ${xBack} ${symbolShape.backY}`}
+                    />
+                  );
+                })}
+              </g>
+            ) : (
+              <g stroke="#0f172a" strokeWidth={barWidth} opacity="0.8">
+                {bars.map((bar) => (
+                  <path
+                    key={`${bar.xFront}-${bar.xBack}`}
+                    d={`M ${bar.xFront} ${symbolShape.frontY} L ${bar.xBack} ${symbolShape.backY}`}
+                  />
+                ))}
+              </g>
+            )}
+          </g>
+
+          {/* camera */}
+          <g>
+            <path
+              d="M 214 22 H 506"
+              stroke="#64748b"
+              strokeWidth="1"
+              opacity="0.4"
+            />
+            <rect
+              x="296"
+              y="44"
+              width="128"
+              height="76"
+              rx="12"
+              fill="#111827"
+            />
+            <rect
+              x="304"
+              y="52"
+              width="112"
+              height="18"
+              rx="5"
+              fill="#1e293b"
+            />
+            <circle cx="313" cy="104" r="4" fill="#22c55e" />
+            <text
+              x="360"
+              y="108"
+              textAnchor="middle"
+              fontSize="9"
+              letterSpacing="2.4"
+              fill="#64748b"
+            >
+              CAMERA
+            </text>
+            <circle cx="410" cy="54" r="2.2" fill="#475569" />
+            <circle cx="410" cy="110" r="2.2" fill="#475569" />
+            <rect x="337" y="120" width="46" height="28" fill="#334155" />
+            <rect x="334" y="126" width="52" height="4" fill="#475569" />
+            <rect
+              x="330"
+              y="146"
+              width="60"
+              height="10"
+              rx="4"
+              fill="#0b1220"
+            />
+            <path
+              d="M 337 151 H 383"
+              stroke="#38bdf8"
+              strokeWidth="2"
+              strokeLinecap="round"
+              opacity="0.9"
+            />
+          </g>
+
+          {/* camera setting pills */}
+          <g>
+            <rect
+              x="442"
+              y="52"
+              width="112"
+              height="24"
+              rx="6"
+              fill="#ffffff"
+              stroke="#e2e8f0"
+            />
+            <text x="452" y="68" fontSize="10" fill="#334155">
+              f = {fmt(result.focalLengthMm, 1)} mm
+            </text>
+            <rect
+              x="442"
+              y="82"
+              width="112"
+              height="24"
+              rx="6"
+              fill="#ffffff"
+              stroke="#e2e8f0"
+            />
+            <text x="452" y="98" fontSize="10" fill="#334155">
+              F# {fmt(result.fNumber, 1)} · {fmt(result.sensor.pixelPitchUm, 2)} µm
+            </text>
+          </g>
+
+          {/* working distance dimension */}
+          <g>
+            <path
+              d={`M ${CX + 29} ${LENS_Y} H ${DIM_X + 22}`}
+              stroke="#94a3b8"
+              strokeWidth="1"
+              strokeDasharray="3 4"
+              opacity="0.7"
+            />
+            <path
+              d={`M ${extensionStartX} ${PLANE_Y} H ${DIM_X + 22}`}
+              stroke="#94a3b8"
+              strokeWidth="1"
+              strokeDasharray="3 4"
+              opacity="0.7"
+            />
+            <path
+              d={`M ${DIM_X} ${LENS_Y} V ${PLANE_Y}`}
+              stroke="#64748b"
+              strokeWidth="1.2"
+              markerStart="url(#dimArrow)"
+              markerEnd="url(#dimArrow)"
+            />
+            <rect
+              x={DIM_X + 10}
+              y={wdMid - (height ? 27 : 22)}
+              width="116"
+              height={height ? 58 : 44}
+              rx="8"
+              fill="#ffffff"
+              stroke="#e2e8f0"
+            />
+            <text
+              x={DIM_X + 20}
+              y={wdMid - (height ? 12 : 7)}
+              fontSize="9"
+              fill="#64748b"
+            >
+              工作距离 WD
+            </text>
+            <text
+              x={DIM_X + 20}
+              y={wdMid + (height ? 8 : 14)}
+              fontSize={height ? '12' : '15'}
+              fontWeight="700"
+              fill="#0f172a"
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+            >
+              {wdLabel}
+              <tspan fontSize="9.5" fontWeight="500" fill="#64748b">
+                {' '}
+                mm
+              </tspan>
+            </text>
+            {height ? (
+              <text
+                x={DIM_X + 20}
+                y={wdMid + 23}
+                fontSize="8"
+                fill="#94a3b8"
+              >
+                对焦 {fmtMm(height.focusWorkingDistanceMm)} mm
+              </text>
+            ) : null}
+          </g>
+
+          {/* FOV width dimension */}
+          <g>
+            <path
+              d={`M ${fovShape.frontLeft[0]} ${fovShape.frontY} V 522`}
+              stroke="#94a3b8"
+              strokeWidth="1"
+              strokeDasharray="3 4"
+              opacity="0.6"
+            />
+            <path
+              d={`M ${fovShape.frontRight[0]} ${fovShape.frontY} V 522`}
+              stroke="#94a3b8"
+              strokeWidth="1"
+              strokeDasharray="3 4"
+              opacity="0.6"
+            />
+            <path
+              d={`M ${fovShape.frontLeft[0]} 518 H ${fovShape.frontRight[0]}`}
+              stroke="#64748b"
+              strokeWidth="1.2"
+              markerStart="url(#dimArrow)"
+              markerEnd="url(#dimArrow)"
+            />
+            <rect
+              x={CX - 94}
+              y="526"
+              width="188"
+              height="22"
+              rx="6"
+              fill="#ffffff"
+              fillOpacity="0.92"
+              stroke="#e2e8f0"
+            />
+            <text
+              x={CX}
+              y="541"
+              textAnchor="middle"
+              fontSize="11"
+              fontWeight="600"
+              fill={valid ? '#334155' : '#b45309'}
+            >
+              {fovLabel}
+            </text>
+          </g>
+
+          {/* legend */}
+          <g transform="translate(24,26)">
+            <rect
+              width="190"
+              height="78"
+              rx="10"
+              fill="#ffffff"
+              fillOpacity="0.88"
+              stroke="#e2e8f0"
+            />
+            <rect
+              x="12"
+              y="13"
+              width="12"
+              height="12"
+              rx="2"
+              fill={fovColor}
+              fillOpacity="0.16"
+              stroke={fovColor}
+            />
+            <text x="32" y="23" fontSize="9.5" fill="#475569">
+              FOV 视场
+            </text>
+            <rect
+              x="12"
+              y="33"
+              width="12"
+              height="12"
+              rx="2"
+              fill="none"
+              stroke={COLOR_REQUIRED}
+              strokeDasharray="3 2"
+            />
+            <text x="32" y="43" fontSize="9.5" fill="#475569">
+              需求视场（含余量）
+            </text>
+            <rect
+              x="12"
+              y="53"
+              width="12"
+              height="12"
+              rx="2"
+              fill="#ffffff"
+              stroke="#8b9aad"
+            />
+            <path
+              d="M 15 56 V 62 M 18 56 V 62 M 21 56 V 62"
+              stroke="#0f172a"
+              strokeWidth="0.8"
+            />
+            <text x="32" y="63" fontSize="9.5" fill="#475569">
+              条码 / 被测物
+            </text>
+          </g>
+
+          <text
+            x="696"
+            y="34"
+            textAnchor="end"
+            fontSize="9"
+            letterSpacing="1.2"
+            fill="#94a3b8"
+          >
+            SCHEMATIC · NOT TO SCALE
+          </text>
+        </svg>
+      </div>
+
+      <div className="diagram-caption">
+        <div className="caption-primary">
+          <span className="caption-dot" />
+          <strong>{barcodeName}</strong>
+          <span>
+            {fmtMm(inputs.barcode.widthMm)} × {fmtMm(inputs.barcode.heightMm)} mm
+          </span>
+          <span className="caption-sep">/</span>
+          <span>X {fmtMm(inputs.barcode.moduleMm)} mm</span>
+          <span className="caption-sep">/</span>
+          <span>{inputs.barcode.kind}</span>
+        </div>
+        <div className="caption-secondary">
+          <span>
+            视场角 {fmt(result.fov.hAngleDeg, 1)}° × {fmt(result.fov.vAngleDeg, 1)}°
+          </span>
+          <span className="caption-sep">/</span>
+          <span>
+            {fmt(result.magnification, 3)}× · {fmt(result.sensor.pixelPitchUm, 2)} µm
+          </span>
+          {height ? (
+            <>
+              <span className="caption-sep">/</span>
+              <span>
+                货高 {fmtMm(height.minHeightMm)}–{fmtMm(height.maxHeightMm)} ·
+                对焦 {fmtMm(height.focusWorkingDistanceMm)} mm
+              </span>
+            </>
+          ) : null}
+          {coverageCheck ? (
+            <span
+              className={`caption-status tone-${coverageCheck.status}`}
+            >
+              <Icon
+                name={
+                  coverageCheck.status === 'pass'
+                    ? 'check'
+                    : coverageCheck.status === 'warn'
+                      ? 'alert'
+                      : 'x'
+                }
+                size={12}
+              />
+              {statusLabel}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}

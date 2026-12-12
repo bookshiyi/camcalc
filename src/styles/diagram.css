@@ -1,0 +1,114 @@
+.diagram-card {
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+  padding-bottom: 14px;
+}
+
+.diagram-head {
+  padding-bottom: 4px;
+}
+
+.diagram-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.diagram-stage {
+  margin: 10px 12px 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.diagram text {
+  font-family: var(--font-sans);
+}
+
+.diagram-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  padding: 12px 20px 0;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.caption-primary,
+.caption-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.caption-primary strong {
+  color: var(--ink-2);
+  font-weight: 750;
+}
+
+.caption-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.caption-sep {
+  color: var(--line-strong);
+}
+
+.caption-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f8fafc;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.caption-status.tone-pass {
+  background: var(--ok-soft);
+}
+
+.caption-status.tone-warn {
+  background: var(--warn-soft);
+}
+
+.caption-status.tone-fail {
+  background: var(--bad-soft);
+}
+
+@media (max-width: 760px) {
+  .diagram-stage {
+    margin-right: 10px;
+    margin-left: 10px;
+  }
+
+  .diagram-head {
+    align-items: flex-start;
+  }
+
+  .diagram-tags .tag:nth-child(2) {
+    display: none;
+  }
+
+  .diagram-caption {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
