@@ -3,4 +3,5 @@ dist
 .wrangler
 .dev.vars
 *.local
+pnpm-debug.log*
 .DS_Store

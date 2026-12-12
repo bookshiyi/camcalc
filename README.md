@@ -20,29 +20,29 @@
 
 ## 快速开始
 
-要求 Node.js ≥ 20。
+要求 Node.js ≥ 20，包管理器使用 pnpm 12（已在 `packageManager` 中固定）。
 
 ```bash
-npm install
-npm run dev        # Vite 开发服务器，http://localhost:5173
+pnpm install
+pnpm dev           # Vite 开发服务器，http://localhost:5173
 ```
 
 Cloudflare Pages 静态预览（纯静态，无 Functions）：
 
 ```bash
-npm run pages:dev  # 先构建，再用 wrangler pages dev，http://localhost:8788
+pnpm pages:dev     # 先构建，再用 wrangler pages dev，http://localhost:8788
 ```
 
 其他命令：
 
 ```bash
-npm test           # Vitest 计算引擎测试
-npm run build      # tsc 类型检查 + 生产构建到 dist/
-npm run preview    # 预览 dist 静态文件
+pnpm test          # Vitest 计算引擎测试
+pnpm build         # tsc 类型检查 + 生产构建到 dist/
+pnpm preview       # 预览 dist 静态文件
 ```
 
-> 如果 npm 12+ 提示 `workerd` / `esbuild` 安装脚本被拦截，可执行
-> `npm install-scripts approve workerd esbuild` 后重试 `npm run pages:dev`。
+> pnpm 默认拦截依赖的构建脚本；本工程已在 `pnpm-workspace.yaml` 中允许 `esbuild` / `workerd`。
+> 如果重新生成依赖后仍被拦截，执行 `pnpm approve-builds --all`。
 
 ## 物流高度范围怎么用
 
@@ -108,6 +108,8 @@ camcalc/
 ├─ dist/                    # Vite 构建输出（Pages 部署目录）
 ├─ wrangler.jsonc           # Pages 项目配置
 ├─ vite.config.ts
+├─ pnpm-workspace.yaml      # 允许 esbuild / workerd 构建脚本
+├─ pnpm-lock.yaml
 └─ package.json
 ```
 
@@ -119,16 +121,16 @@ camcalc/
 
 在 Cloudflare 控制台连接 Git 仓库：
 
-- Build command: `npm run build`
+- Build command: `pnpm build`
 - Build output directory: `dist`
 - Root directory: `/`
 
 或使用 Wrangler：
 
 ```bash
-npx wrangler login
-npx wrangler pages project create camcalc
-npm run pages:deploy
+pnpm exec wrangler login
+pnpm exec wrangler pages project create camcalc
+pnpm pages:deploy
 ```
 
 `wrangler.jsonc` 中的 `name` 应与 Pages 项目名一致。
@@ -167,5 +169,5 @@ npm run pages:deploy
 - 触发频率不足与安装高度冲突。
 
 ```bash
-npm test
+pnpm test
 ```
