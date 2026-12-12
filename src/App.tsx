@@ -3,9 +3,8 @@ import { ControlPanel } from './components/ControlPanel';
 import { Diagram } from './components/Diagram';
 import { ResultsPanel } from './components/ResultsPanel';
 import { Icon } from './components/ui';
-import { createDefaultInputs } from './lib/catalog';
+import { createLogisticsInputs } from './lib/catalog';
 import { calculate } from './lib/calc';
-import { DEFAULT_SCENARIO_ID, SCENARIOS } from './lib/scenarios';
 import type { Inputs, SectionKey } from './lib/types';
 
 function BrandMark() {
@@ -39,8 +38,7 @@ function BrandMark() {
 }
 
 export default function App() {
-  const [inputs, setInputs] = useState<Inputs>(() => createDefaultInputs());
-  const [activeScenario, setActiveScenario] = useState(DEFAULT_SCENARIO_ID);
+  const [inputs, setInputs] = useState<Inputs>(() => createLogisticsInputs());
 
   const result = useMemo(() => calculate(inputs), [inputs]);
 
@@ -52,19 +50,10 @@ export default function App() {
       ...previous,
       [section]: { ...previous[section], ...patch },
     }));
-    setActiveScenario('custom');
-  }
-
-  function applyScenario(id: string) {
-    const scenario = SCENARIOS.find((item) => item.id === id);
-    if (!scenario) return;
-    setInputs(structuredClone(scenario.inputs));
-    setActiveScenario(scenario.id);
   }
 
   function reset() {
-    setInputs(createDefaultInputs());
-    setActiveScenario(DEFAULT_SCENARIO_ID);
+    setInputs(createLogisticsInputs());
   }
 
   return (
@@ -74,29 +63,15 @@ export default function App() {
           <BrandMark />
           <div className="brand-copy">
             <div className="brand-name">CAMCALC</div>
-            <div className="brand-sub">工业视觉选型 · Industrial Vision Selector</div>
+            <div className="brand-sub">物流扫码选型 · Logistics Vision Selector</div>
           </div>
         </div>
 
         <div className="topbar-actions">
-          <div className="scenarios" role="group" aria-label="工况预设">
-            <span className="scenarios-label">工况</span>
-            {SCENARIOS.map((scenario) => (
-              <button
-                key={scenario.id}
-                type="button"
-                className={activeScenario === scenario.id ? 'is-active' : ''}
-                aria-pressed={activeScenario === scenario.id}
-                title={scenario.description}
-                onClick={() => applyScenario(scenario.id)}
-              >
-                {scenario.label}
-              </button>
-            ))}
-            {activeScenario === 'custom' ? (
-              <span className="scenario-custom">自定义</span>
-            ) : null}
-          </div>
+          <span className="mode-chip">
+            <span className="live-dot" />
+            物流读码模式
+          </span>
           <button type="button" className="btn btn--ghost" onClick={reset}>
             <Icon name="reset" size={15} />
             重置
@@ -110,16 +85,16 @@ export default function App() {
             <span className="live-dot" />
             REAL-TIME OPTICAL CHECK
           </div>
-          <h1>工业相机选型计算器</h1>
+          <h1>物流扫码相机选型计算器</h1>
           <p>
-            从条码的像素需求出发，联动校核视场、分辨率、景深、运动模糊与接口带宽，
-            反推合适的焦距、传感器和安装距离。
+            针对固定式物流读码工位，按包裹长宽高、条码尺寸与安装高度，
+            校核视场、分辨率、景深、衍射与接口带宽，反推焦距和光圈。
           </p>
         </div>
         <div className="intro-badges" aria-label="工具特性">
-          <span>薄透镜模型</span>
-          <span>物流高度范围</span>
-          <span>11 项约束校核</span>
+          <span>固定式安装</span>
+          <span>包裹高度范围</span>
+          <span>8 项约束校核</span>
           <span>公式透明</span>
         </div>
       </div>

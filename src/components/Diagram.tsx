@@ -244,6 +244,15 @@ export function Diagram({
             >
               <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
             </marker>
+            <filter
+              id="packageShadow"
+              x="-30%"
+              y="-80%"
+              width="160%"
+              height="260%"
+            >
+              <feGaussianBlur stdDeviation="9" />
+            </filter>
           </defs>
 
           <rect width="720" height="560" fill="url(#diagramGrid)" />
@@ -264,67 +273,26 @@ export function Diagram({
           <rect x="352" y="24" width="4" height="4" rx="2" fill="#cbd5e1" />
           <rect x="364" y="24" width="4" height="4" rx="2" fill="#cbd5e1" />
 
-          {/* conveyor */}
-          <g>
-            <polygon
-              points="70,482 650,482 590,400 130,400"
-              fill="#dbe3ee"
-            />
-            <path
-              d="M 70 482 H 650 L 590 400 H 130 Z"
-              fill="none"
-              stroke="#c3ccda"
-              strokeWidth="1"
-            />
-            <path
-              d="M 130 400 H 590"
-              stroke="#eef2f7"
-              strokeWidth="1.5"
-              opacity="0.8"
-            />
-            {[0.2, 0.4, 0.6, 0.8].map((t) => (
-              <path
-                key={t}
-                d={`M ${130 + (70 - 130) * t} ${400 + (482 - 400) * t} L ${590 + (650 - 590) * t} ${400 + (482 - 400) * t}`}
-                stroke="#c9d2df"
-                strokeWidth="1"
-                opacity="0.6"
-              />
-            ))}
-            <path
-              d="M 70 482 H 650 L 650 502 H 70 Z"
-              fill="#b8c3d3"
-            />
-            <path d="M 70 482 H 650" stroke="#94a3b8" strokeWidth="1.5" />
-            <circle cx="88" cy="492" r="9" fill="#94a3b8" />
-            <circle cx="632" cy="492" r="9" fill="#94a3b8" />
-            <circle cx="88" cy="492" r="3.5" fill="#e2e8f0" />
-            <circle cx="632" cy="492" r="3.5" fill="#e2e8f0" />
-            <g
-              stroke="#8795a8"
-              strokeWidth="1.6"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.9"
-            >
-              <path d="M 560 448 l 7 4 -7 4" />
-              <path d="M 588 448 l 7 4 -7 4" />
-              <path d="M 616 448 l 7 4 -7 4" />
-            </g>
-            <text
-              x="106"
-              y="497"
-              fontSize="8.5"
-              letterSpacing="2.2"
-              fill="#7c8ca1"
-            >
-              CONVEYOR
-            </text>
-          </g>
-
           {height ? (
             <g>
+              <ellipse
+                cx={CX}
+                cy={packageBottom.frontLeft[1] + 2}
+                rx="196"
+                ry="17"
+                fill="#0f172a"
+                opacity="0.10"
+                filter="url(#packageShadow)"
+              />
+              <ellipse
+                cx={CX}
+                cy={packageBottom.frontLeft[1] + 1}
+                rx="155"
+                ry="9"
+                fill="#0f172a"
+                opacity="0.08"
+                filter="url(#packageShadow)"
+              />
               <polygon
                 points={`${pointString(packageShape.backLeft)} ${pointString(packageShape.frontLeft)} ${pointString(packageBottom.frontLeft)} ${pointString(packageBottom.backLeft)}`}
                 fill="#cdb795"

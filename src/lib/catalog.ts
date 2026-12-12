@@ -272,16 +272,10 @@ export function createDefaultInputs(): Inputs {
       cocPx: 2,
       wavelengthNm: 630,
     },
-    motion: {
-      speedMmPerS: 200,
-      exposureUs: 100,
-      packagePitchMm: 800,
-    },
     acquisition: {
       fps: 15,
       bitDepth: 8,
       interfaceId: 'gige',
-      allowedBlurPx: 1,
     },
     requirement: {
       pixelsPerModule: 4,
@@ -290,6 +284,56 @@ export function createDefaultInputs(): Inputs {
     height: {
       mode: 'fixed',
       mountingHeightMm: 600,
+      packageLengthMm: 600,
+      packageWidthMm: 400,
+      minHeightMm: 100,
+      maxHeightMm: 300,
+    },
+  };
+}
+
+/**
+ * The product is deliberately single-mode now: a static logistics read cell
+ * with a fixed camera and varying parcel heights. No conveyor speed, exposure
+ * timing or trigger-rate modelling is exposed.
+ */
+export function createLogisticsInputs(): Inputs {
+  const base = createDefaultInputs();
+  return {
+    ...base,
+    barcode: {
+      ...base.barcode,
+      presetId: 'code128',
+      kind: '1D',
+      moduleMm: 1,
+      widthMm: 70,
+      heightMm: 25,
+      orientation: 'landscape',
+      positionOffsetMm: 5,
+    },
+    optics: {
+      ...base.optics,
+      workingDistanceMm: 700,
+      focalLengthMm: 20,
+      fNumber: 16,
+      sensorId: 'imx264',
+      lensFormatId: 'one',
+      fovMarginPct: 20,
+      cocPx: 2,
+      wavelengthNm: 630,
+    },
+    acquisition: {
+      fps: 30,
+      bitDepth: 8,
+      interfaceId: '10gige',
+    },
+    requirement: {
+      pixelsPerModule: 4,
+      depthOfFieldMm: 5,
+    },
+    height: {
+      mode: 'range',
+      mountingHeightMm: 900,
       packageLengthMm: 600,
       packageWidthMm: 400,
       minHeightMm: 100,

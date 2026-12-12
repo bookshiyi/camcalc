@@ -38,11 +38,11 @@ export function ControlPanel({
   onChange,
   onReset,
 }: ControlPanelProps) {
-  const { barcode, optics, motion, acquisition, requirement, height } =
-    inputs;
+  const { barcode, optics, acquisition, requirement, height } = inputs;
   const sensor = result.sensor;
-  const rangeMode = height.mode === 'range';
-  const heightMid = (height.minHeightMm + height.maxHeightMm) / 2;
+  // The product is now a single static logistics mode. Keep the engine's
+  // range-height branch as the only rendered path.
+  const rangeMode = true;
   const interfacePreset =
     INTERFACES.find((item) => item.id === acquisition.interfaceId) ??
     INTERFACES[0];
@@ -74,20 +74,6 @@ export function ControlPanel({
     });
   };
 
-  const setHeightMode = (mode: 'fixed' | 'range') => {
-    if (mode === 'range') {
-      onChange('height', {
-        mode,
-        mountingHeightMm: optics.workingDistanceMm + heightMid,
-      });
-      return;
-    }
-    const restoredWd =
-      result.height?.focusWorkingDistanceMm ?? optics.workingDistanceMm;
-    onChange('optics', { workingDistanceMm: restoredWd });
-    onChange('height', { mode });
-  };
-
   const feasibleMin = result.feasible?.focalMinMm;
   const feasibleMax = result.feasible?.focalMaxMm;
 
@@ -115,7 +101,7 @@ export function ControlPanel({
         </button>
       </header>
 
-      <Section icon="barcode" title="被测物与运动" aside="SYMBOL">
+      <Section icon="barcode" title="被测物与条码" aside="SYMBOL">
         <SelectField
           label="码制 / 预设"
           value={barcode.presetId}
@@ -212,48 +198,7 @@ export function ControlPanel({
           </div>
         </div>
 
-        <div className="field-row">
-          <NumberField
-            label="产线速度"
-            value={motion.speedMmPerS}
-            onChange={(speedMmPerS) => onChange('motion', { speedMmPerS })}
-            min={0}
-            max={10000}
-            step={10}
-            unit="mm/s"
-          />
-          <NumberField
-            label="曝光时间"
-            value={motion.exposureUs}
-            onChange={(exposureUs) => onChange('motion', { exposureUs })}
-            min={1}
-            max={100000}
-            step={1}
-            unit="µs"
-            hint={
-              Number.isFinite(result.blur.maxExposureUs)
-                ? `≤ ${fmt(result.blur.maxExposureUs, 0)} µs`
-                : undefined
-            }
-          />
-        </div>
 
-        <NumberField
-          label="最小包裹节距"
-          value={motion.packagePitchMm}
-          onChange={(packagePitchMm) =>
-            onChange('motion', { packagePitchMm })
-          }
-          min={50}
-          max={5000}
-          step={10}
-          unit="mm"
-          hint={
-            motion.packagePitchMm > 0
-              ? `触发 ≥ ${fmt(motion.speedMmPerS / motion.packagePitchMm, 2)} Hz`
-              : '需大于 0'
-          }
-        />
 
         <p className="inline-note">
           条码尺寸按符号本体填写。需求视场会自动加入静区（1D 20X / 2D 8X）与两侧位置偏差，百分比余量用于定位与倾斜裕量。
@@ -261,16 +206,6 @@ export function ControlPanel({
       </Section>
 
       <Section icon="ruler" title="包裹尺寸与高度" aside="PACKAGE">
-        <Segmented
-          label="被测面高度"
-          value={height.mode}
-          options={[
-            { value: 'fixed', label: '固定平面' },
-            { value: 'range', label: '货物高低变化' },
-          ]}
-          onChange={setHeightMode}
-        />
-
         {rangeMode ? (
           <>
             <NumberField
@@ -701,23 +636,8 @@ export function ControlPanel({
           </div>
         </div>
 
-        <NumberField
-          label="允许运动模糊"
-          value={acquisition.allowedBlurPx}
-          onChange={(allowedBlurPx) =>
-            onChange('acquisition', { allowedBlurPx })
-          }
-          min={0.1}
-          max={5}
-          step={0.1}
-          unit="px"
-          hint="建议 ≤1 px"
-        />
-
         <p className="inline-note">
-          {rangeMode
-            ? '高度模式下，像素/模块按最远（最矮货物）校核，视场按最近（最高货物）校核；景深需求 = 货高范围 + 额外余量。'
-            : '读码经验：一维码至少 3 px/模块，二维码 3–5 px/模块；低对比度、高速或 DPM 码建议 5–8 px，并通过实拍验证解码率。'}
+          像素/模块按最远（最矮货物）校核，视场按最近（最高货物）校核；景深需求 = 货高范围 + 额外余量。读码经验：一维码至少 3 px/模块，二维码 3–5 px/模块，低对比度或 DPM 建议 5–8 px。
         </p>
       </Section>
     </aside>

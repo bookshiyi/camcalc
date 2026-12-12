@@ -36,18 +36,10 @@ export interface OpticsSettings {
   wavelengthNm: number;
 }
 
-export interface MotionSettings {
-  speedMmPerS: number;
-  exposureUs: number;
-  /** Minimum front-to-front package pitch on the conveyor, in millimetres. */
-  packagePitchMm: number;
-}
-
 export interface AcquisitionSettings {
   fps: number;
   bitDepth: number;
   interfaceId: string;
-  allowedBlurPx: number;
 }
 
 export interface RequirementSettings {
@@ -60,22 +52,21 @@ export type HeightMode = 'fixed' | 'range';
 
 export interface HeightSettings {
   mode: HeightMode;
-  /** Distance from the lens front to the conveyor surface. */
+  /** Distance from the lens front to the parcel support surface. */
   mountingHeightMm: number;
-  /** Package length along the conveyor, in millimetres. */
+  /** Package length along the logistics direction, in millimetres. */
   packageLengthMm: number;
-  /** Package width across the conveyor, in millimetres. */
+  /** Package width across the logistics direction, in millimetres. */
   packageWidthMm: number;
-  /** Package top surface above the conveyor, lower bound. */
+  /** Package top surface above the support surface, lower bound. */
   minHeightMm: number;
-  /** Package top surface above the conveyor, upper bound. */
+  /** Package top surface above the support surface, upper bound. */
   maxHeightMm: number;
 }
 
 export interface Inputs {
   barcode: BarcodeSettings;
   optics: OpticsSettings;
-  motion: MotionSettings;
   acquisition: AcquisitionSettings;
   requirement: RequirementSettings;
   height: HeightSettings;
@@ -138,7 +129,6 @@ export interface HeightAnalysis {
   farObjectPerPixelMm: number;
   farPixelsPerModule: number;
   nearObjectPerPixelMm: number;
-  nearBlurPx: number;
   nearCoverageRatio: number;
   farPpmRatio: number;
   dofRatio: number;
@@ -182,11 +172,9 @@ export interface CalcResult {
     height: number;
   };
   dofMm: number;
-  blur: {
-    px: number;
-    mm: number;
-    modules: number;
-    maxExposureUs: number;
+  diffraction: {
+    airyDiskUm: number;
+    ratio: number;
   };
   bandwidth: BandwidthReadout;
   lensImageCircleMm: number;
@@ -194,7 +182,6 @@ export interface CalcResult {
   requirements: {
     pixelsPerModule: number;
     depthOfFieldMm: number;
-    allowedBlurPx: number;
     fovMarginPct: number;
     cocPx: number;
     quietZoneMm: number;

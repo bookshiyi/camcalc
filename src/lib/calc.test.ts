@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createDefaultInputs, resolveInterface } from './catalog';
+import {
+  createDefaultInputs,
+  createLogisticsInputs,
+  resolveInterface,
+} from './catalog';
 import { calculate, orientedSymbol } from './calc';
-import { SCENARIOS } from './scenarios';
 
 describe('calculate', () => {
   it('computes the baseline production scenario from the thin-lens model', () => {
@@ -121,27 +124,6 @@ describe('calculate', () => {
     expect(result.dofMm).toBeCloseTo(expected, 8);
   });
 
-  it('estimates motion blur in pixels and exposure time limit', () => {
-    const inputs = createDefaultInputs();
-    inputs.motion.speedMmPerS = 500;
-    inputs.motion.exposureUs = 500;
-
-    const result = calculate(inputs);
-    const expectedBlurMm = 500 * 500 * 1e-6;
-    const expectedBlurPx = expectedBlurMm / result.objectPerPixelMm;
-
-    expect(result.blur.mm).toBeCloseTo(expectedBlurMm, 10);
-    expect(result.blur.px).toBeCloseTo(expectedBlurPx, 10);
-    expect(result.blur.px).toBeGreaterThan(1);
-    expect(result.checks.find((item) => item.id === 'blur')?.status).toBe(
-      'fail',
-    );
-    expect(result.blur.maxExposureUs).toBeCloseTo(
-      (1 * result.objectPerPixelMm / 500) * 1e6,
-      6,
-    );
-  });
-
   it('computes interface throughput and maximum frame rate', () => {
     const inputs = createDefaultInputs();
     const result = calculate(inputs);
@@ -216,11 +198,7 @@ describe('calculate', () => {
   });
 
   it('evaluates the logistics height range at near and far working distances', () => {
-    const logistics = SCENARIOS.find((item) => item.id === 'logistics');
-    expect(logistics).toBeDefined();
-    if (!logistics) return;
-
-    const result = calculate(logistics.inputs);
+    const result = calculate(createLogisticsInputs());
     const height = result.height;
 
     expect(result.valid).toBe(true);
@@ -362,20 +340,6 @@ describe('calculate', () => {
     expect(
       result.checks.find((item) => item.id === 'diffraction')?.status,
     ).toBe('fail');
-    expect(result.overall).toBe('fail');
-  });
-
-  it('checks the camera frame rate against the logistics trigger rate', () => {
-    const inputs = createDefaultInputs();
-    inputs.motion.speedMmPerS = 1800;
-    inputs.motion.packagePitchMm = 700;
-    inputs.acquisition.fps = 2;
-
-    const result = calculate(inputs);
-
-    expect(result.checks.find((item) => item.id === 'trigger')?.status).toBe(
-      'fail',
-    );
     expect(result.overall).toBe('fail');
   });
 });

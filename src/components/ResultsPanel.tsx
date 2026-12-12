@@ -406,11 +406,11 @@ export function ResultsPanel({ result }: { result: CalcResult }) {
             tone={tone('dof')}
           />
           <Metric
-            label={height ? '运动模糊（近点）' : '运动模糊'}
-            value={fmt(result.blur.px, 2)}
-            unit="px"
-            note={`位移 ${fmt(result.blur.mm, 3)} mm · ${fmt(result.blur.modules, 2)} X${height ? ' · 高货最严' : ''}`}
-            tone={tone('blur')}
+            label={height ? '衍射 / 模块（远点）' : '衍射 / 模块'}
+            value={`≈${fmt(result.diffraction.ratio, 2)}`}
+            unit="X"
+            note={`Airy ${fmt(result.diffraction.airyDiskUm, 1)} µm · F# ${fmt(result.fNumber, 1)}`}
+            tone={tone('diffraction')}
           />
           <Metric
             label="接口带宽"
@@ -515,12 +515,6 @@ export function ResultsPanel({ result }: { result: CalcResult }) {
                 </dd>
               </div>
               <div>
-                <dt>运动模糊</dt>
-                <dd>
-                  <code>Δpx = v · t / (pitch / m)</code>
-                </dd>
-              </div>
-              <div>
                 <dt>接口带宽</dt>
                 <dd>
                   <code>MB/s = W·H·bit·fps / 8·10⁶</code>
@@ -541,13 +535,7 @@ export function ResultsPanel({ result }: { result: CalcResult }) {
               <div>
                 <dt>衍射斑</dt>
                 <dd>
-                  <code>Airy ≈ 2.44·λ·N</code>
-                </dd>
-              </div>
-              <div>
-                <dt>触发频率</dt>
-                <dd>
-                  <code>f_trigger = v / pitch</code>
+                  <code>Airy ≈ 2.44·λ·N(1+m)</code>
                 </dd>
               </div>
               <div>
@@ -568,8 +556,10 @@ export function ResultsPanel({ result }: { result: CalcResult }) {
                 默认在货高中点对焦。
               </li>
               <li>
-                固定镜头时，近点视场最小、远点像素/模块最低、近点运动模糊最严重；
-                三项分别在对应最差点校核。固定对焦还需让景深覆盖货高范围加额外余量。
+                固定镜头时，近点视场最小、远点像素/模块与衍射最差；固定对焦还需让景深覆盖货高范围加额外余量。
+              </li>
+              <li>
+                包裹长度、宽度仅用于示意图与方案沟通，不参与光学约束；条码尺寸、静区和位置偏差才是读码视场的决定因素。
               </li>
               <li>
                 固定光圈要同时满足“景深下限 F#”和“衍射上限 F#”。若窗口为空，工具会明确提示
@@ -583,7 +573,7 @@ export function ResultsPanel({ result }: { result: CalcResult }) {
             <ul className="formula-notes">
               <li>
                 一维码以最窄条宽（X-dim）为模块；通常至少 3 px/模块，推荐 4–5
-                px，高速或低对比度场景取 5–8 px。
+                px，低对比度场景取 5–8 px。
               </li>
               <li>
                 二维码以单个模块为基准，常见 3–5 px/模块；DPM、曲面、低对比度码需更高采样。
@@ -593,10 +583,7 @@ export function ResultsPanel({ result }: { result: CalcResult }) {
                 模块）；再叠加两侧位置偏差与百分比余量。
               </li>
               <li>
-                物流触发按“最小包裹节距”计算：`f_trigger = v / pitch`，相机帧率需高于该触发频率。
-              </li>
-              <li>
-                高 F# 会增加景深，但也会带来衍射；Airy 斑直径约 `2.44λN`。当衍射斑接近或超过模块尺寸时，应改动态对焦、增大模块/像元或缩短货高范围，而不是继续收小光圈。
+                高 F# 会增加景深，但也会带来衍射；Airy 斑直径约 `2.44λN(1+m)`。当衍射斑接近或超过模块尺寸时，应改动态对焦、增大模块/像元或缩短货高范围，而不是继续收小光圈。
               </li>
               <li>
                 ISO/IEC 15416（一维）与 15415（二维）的符号等级不由本工具计算，最终应使用验证器或实拍解码率确认。
@@ -621,8 +608,8 @@ export function ResultsPanel({ result }: { result: CalcResult }) {
                 延迟、镜头呼吸与景深范围内的放大倍率变化。
               </li>
               <li>
-                运动物体建议使用全局快门；滚帘快门会造成倾斜/果冻效应。光源频闪、照度、
-                镜头畸变与 MTF 未建模，需结合实拍验证。
+                本工具按固定安装、静态检测估算，不建模传送带运动、运动模糊、曝光时间、
+                触发频率与频闪；光源照度、镜头畸变与 MTF 未建模，需结合实拍验证。
               </li>
               <li>
                 本工具用于方案初选和参数敏感性分析，不替代镜头/相机厂商的选型软件与样机测试。

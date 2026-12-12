@@ -121,11 +121,9 @@ function invalidResult(
     pixelsAcrossSymbol: { width: Number.NaN, height: Number.NaN },
     requiredPixels: { width: Number.NaN, height: Number.NaN },
     dofMm: Number.NaN,
-    blur: {
-      px: Number.NaN,
-      mm: Number.NaN,
-      modules: Number.NaN,
-      maxExposureUs: Number.NaN,
+    diffraction: {
+      airyDiskUm: Number.NaN,
+      ratio: Number.NaN,
     },
     bandwidth,
     lensImageCircleMm: lens.imageCircleMm,
@@ -133,7 +131,6 @@ function invalidResult(
     requirements: {
       pixelsPerModule: inputs.requirement.pixelsPerModule,
       depthOfFieldMm: inputs.requirement.depthOfFieldMm,
-      allowedBlurPx: inputs.acquisition.allowedBlurPx,
       fovMarginPct: inputs.optics.fovMarginPct,
       cocPx: inputs.optics.cocPx,
       quietZoneMm:
@@ -201,10 +198,10 @@ function computeBandwidth(inputs: Inputs): CalcResult['bandwidth'] {
  *   WD_far   = mountingHeight - minPackageHeight   (shortest object, lowest PPM)
  *   WD_focus = mountingHeight - midPackageHeight
  * The focus-distance model is used for nominal readouts; worst-case checks use
- * the near point for FOV and motion blur, and the far point for pixels/module.
+ * the near point for FOV, and the far point for pixels/module and diffraction.
  */
 export function calculate(inputs: Inputs): CalcResult {
-  const { barcode, optics, motion, acquisition, requirement } = inputs;
+  const { barcode, optics, acquisition, requirement } = inputs;
   const sensor = resolveSensor(optics.sensorId, optics.customSensor);
   const lens = resolveLensFormat(optics.lensFormatId);
   const iface = resolveInterface(acquisition.interfaceId);
@@ -352,18 +349,6 @@ export function calculate(inputs: Inputs): CalcResult {
   const dofMm =
     (2 * optics.fNumber * (optics.cocPx * pitchMm) * (1 + magnification)) /
     (magnification * magnification);
-
-  const blurMm = motion.speedMmPerS * motion.exposureUs * 1e-6;
-  const criticalObjectPerPixelMm = rangeMode
-    ? nearObjectPerPixelMm
-    : objectPerPixelMm;
-  const blurPx = blurMm / criticalObjectPerPixelMm;
-  const maxExposureUs =
-    motion.speedMmPerS > 0
-      ? (acquisition.allowedBlurPx * criticalObjectPerPixelMm /
-          motion.speedMmPerS) *
-        1e6
-      : Number.POSITIVE_INFINITY;
 
   const cocMm = optics.cocPx * pitchMm;
   const wavelengthMm = optics.wavelengthNm / 1e6;
@@ -671,75 +656,6 @@ export function calculate(inputs: Inputs): CalcResult {
           : undefined,
   });
 
-  const blurRatio = blurPx / acquisition.allowedBlurPx;
-  checks.push({
-    id: 'blur',
-    label: rangeMode ? '运动模糊（近点）' : '运动模糊',
-    status:
-      blurRatio > 1 + EPS
-        ? 'fail'
-        : blurRatio > 0.8
-          ? 'warn'
-          : 'pass',
-    value: `${fmt(blurPx, 2)} px · 允许 ≤ ${fmt(acquisition.allowedBlurPx, 1)} px（位移 ${fmt(blurMm, 3)} mm）`,
-    hint:
-      blurRatio > 1 + EPS
-        ? '缩短曝光时间、降低线速或使用频闪光源；必要时提高增益。'
-        : blurRatio > 0.8
-          ? '运动模糊接近上限，建议留出 30% 以上曝光裕量。'
-          : undefined,
-  });
-
-  const packagePitchMm = Math.max(0, motion.packagePitchMm);
-  const requiredTriggerHz =
-    packagePitchMm > 0
-      ? motion.speedMmPerS / packagePitchMm
-      : motion.speedMmPerS > 0
-        ? Number.POSITIVE_INFINITY
-        : 0;
-  const triggerRatio =
-    requiredTriggerHz > 0
-      ? acquisition.fps / requiredTriggerHz
-      : Number.POSITIVE_INFINITY;
-  checks.push({
-    id: 'trigger',
-    label: '触发频率 / 帧率',
-    status: !Number.isFinite(requiredTriggerHz)
-      ? 'fail'
-      : triggerRatio < 1 - EPS
-        ? 'fail'
-        : triggerRatio < 1.2
-          ? 'warn'
-          : 'pass',
-    value: Number.isFinite(requiredTriggerHz)
-      ? `需 ≥ ${fmt(requiredTriggerHz, 2)} Hz · 当前 ${fmt(acquisition.fps, 0)} fps · 节距 ${fmtMm(packagePitchMm)} mm`
-      : `节距无效 · 当前 ${fmt(acquisition.fps, 0)} fps`,
-    hint:
-      triggerRatio < 1 - EPS
-        ? '相机帧率低于包裹触发需求：提高帧率、降低线速或增大包裹节距，必要时用多相机分区。'
-        : triggerRatio < 1.2
-          ? '触发裕量低于 20%，建议按最坏节距与触发抖动复核。'
-          : undefined,
-  });
-
-  const framePeriodMs = 1000 / acquisition.fps;
-  const exposureMs = motion.exposureUs / 1000;
-  checks.push({
-    id: 'exposure',
-    label: '曝光 / 帧周期',
-    status:
-      exposureMs >= framePeriodMs
-        ? 'fail'
-        : exposureMs > framePeriodMs * 0.8
-          ? 'warn'
-          : 'pass',
-    value: `曝光 ${fmt(exposureMs, 2)} ms · 帧周期 ${fmt(framePeriodMs, 2)} ms`,
-    hint:
-      exposureMs >= framePeriodMs
-        ? '曝光时间超过帧周期，无法达到设定帧率；降低帧率或缩短曝光。'
-        : undefined,
-  });
-
   const lensRatio = lens.imageCircleMm / sensor.diagonalMm;
   checks.push({
     id: 'lens',
@@ -805,7 +721,6 @@ export function calculate(inputs: Inputs): CalcResult {
         farObjectPerPixelMm,
         farPixelsPerModule,
         nearObjectPerPixelMm,
-        nearBlurPx: blurPx,
         nearCoverageRatio,
         farPpmRatio: farPixelsPerModule / requirement.pixelsPerModule,
         dofRatio,
@@ -837,7 +752,7 @@ export function calculate(inputs: Inputs): CalcResult {
         ? rangeMode
           ? '方案可用，但高度范围、衍射或读码裕量偏紧，建议按提示优化后做实机验证。'
           : '方案可用，但部分指标裕量偏紧，建议按提示优化后做实机验证。'
-        : '存在不满足的约束，请调整镜头、传感器、工作距离、光圈/货高范围或曝光参数。';
+        : '存在不满足的约束，请调整镜头、传感器、工作距离、光圈或货高范围。';
 
   return {
     valid: true,
@@ -862,11 +777,9 @@ export function calculate(inputs: Inputs): CalcResult {
     pixelsAcrossSymbol,
     requiredPixels,
     dofMm,
-    blur: {
-      px: blurPx,
-      mm: blurMm,
-      modules: blurMm / barcode.moduleMm,
-      maxExposureUs,
+    diffraction: {
+      airyDiskUm,
+      ratio: diffractionRatio,
     },
     bandwidth: {
       ...bandwidth,
@@ -877,7 +790,6 @@ export function calculate(inputs: Inputs): CalcResult {
     requirements: {
       pixelsPerModule: requirement.pixelsPerModule,
       depthOfFieldMm: requirement.depthOfFieldMm,
-      allowedBlurPx: acquisition.allowedBlurPx,
       fovMarginPct: optics.fovMarginPct,
       cocPx: optics.cocPx,
       quietZoneMm,
