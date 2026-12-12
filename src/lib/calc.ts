@@ -788,6 +788,8 @@ export function calculate(inputs: Inputs): CalcResult {
   const heightAnalysis: HeightAnalysis | null = rangeMode
     ? {
         mountingHeightMm: mountingHeight,
+        packageLengthMm: inputs.height.packageLengthMm,
+        packageWidthMm: inputs.height.packageWidthMm,
         minHeightMm: minHeight,
         maxHeightMm: maxHeight,
         rangeMm,

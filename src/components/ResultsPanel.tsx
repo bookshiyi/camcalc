@@ -227,7 +227,9 @@ export function ResultsPanel({ result }: { result: CalcResult }) {
             <div>
               <h2>高度范围分析</h2>
               <p>
-                安装 {fmtMm(height.mountingHeightMm)} mm · 货高{' '}
+                安装 {fmtMm(height.mountingHeightMm)} mm · 包裹{' '}
+                {fmtMm(height.packageLengthMm)} ×{' '}
+                {fmtMm(height.packageWidthMm)} mm · 货高{' '}
                 {fmtMm(height.minHeightMm)}–{fmtMm(height.maxHeightMm)} mm ·
                 对焦货高 {fmtMm(height.focusHeightMm)} mm
               </p>

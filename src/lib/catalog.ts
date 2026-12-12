@@ -290,6 +290,8 @@ export function createDefaultInputs(): Inputs {
     height: {
       mode: 'fixed',
       mountingHeightMm: 600,
+      packageLengthMm: 600,
+      packageWidthMm: 400,
       minHeightMm: 100,
       maxHeightMm: 300,
     },

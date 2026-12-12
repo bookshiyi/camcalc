@@ -69,6 +69,8 @@ export const SCENARIOS: Scenario[] = [
       height: {
         mode: 'range',
         mountingHeightMm: 900,
+        packageLengthMm: 600,
+        packageWidthMm: 400,
         minHeightMm: 100,
         maxHeightMm: 300,
       },

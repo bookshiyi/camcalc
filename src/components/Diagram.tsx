@@ -4,7 +4,7 @@ import { Icon } from './ui';
 
 const CX = 360;
 const LENS_Y = 154;
-const PLANE_Y = 430;
+const PLANE_Y = 400;
 const MAX_W = 310;
 const MAX_D = 58;
 const PERSPECTIVE = 0.8;
@@ -79,6 +79,31 @@ export function Diagram({
   const reqShape = footprint(drawReqW, drawReqD);
   const symbolShape = footprint(drawSymbolW, drawSymbolD);
 
+  // The carton is a schematic prop: its top face always contains the FOV so
+  // the label remains legible, while the real L/W/H values are annotated.
+  const packageTopWidth = 326;
+  const packageTopDepth = 62;
+  const packageSideHeight = 70;
+  const packageShape = footprint(packageTopWidth, packageTopDepth);
+  const packageBottom = {
+    frontLeft: [
+      packageShape.frontLeft[0],
+      packageShape.frontLeft[1] + packageSideHeight,
+    ] as Point,
+    frontRight: [
+      packageShape.frontRight[0],
+      packageShape.frontRight[1] + packageSideHeight,
+    ] as Point,
+    backLeft: [
+      packageShape.backLeft[0],
+      packageShape.backLeft[1] + packageSideHeight,
+    ] as Point,
+    backRight: [
+      packageShape.backRight[0],
+      packageShape.backRight[1] + packageSideHeight,
+    ] as Point,
+  };
+
   const coverageOk = valid && fovW >= reqW && fovH >= reqH;
   const fovColor = coverageOk ? COLOR_FOV : COLOR_FOV_FAIL;
   const coverageCheck = result.checks.find((item) => item.id === 'fov');
@@ -136,15 +161,11 @@ export function Diagram({
         height.farWorkingDistanceMm,
       )
     : fmtMm(result.workingDistanceMm);
-  const heightBracketTop = 404;
-  const heightBracketBottom = 482;
-  const heightBracketMinY =
-    height && height.maxHeightMm > 0
-      ? heightBracketBottom -
-        (heightBracketBottom - heightBracketTop) *
-          (height.minHeightMm / height.maxHeightMm)
-      : heightBracketTop;
-  const heightBracketMidY = (heightBracketMinY + heightBracketTop) / 2;
+  const heightBracketX = 181;
+  const heightBracketTop = packageShape.frontY;
+  const heightBracketBottom = packageBottom.frontLeft[1];
+  const heightBracketMidY =
+    (heightBracketTop + heightBracketBottom) / 2;
 
   const statusLabel = !valid
     ? '参数无效'
@@ -182,7 +203,7 @@ export function Diagram({
             {fmtMm(inputs.barcode.widthMm)} × {fmtMm(inputs.barcode.heightMm)}{' '}
             毫米。
             {height
-              ? `货物高度范围 ${fmtMm(height.minHeightMm)} 到 ${fmtMm(height.maxHeightMm)} 毫米，实际工作距离 ${fmtRange(height.nearWorkingDistanceMm, height.farWorkingDistanceMm)} 毫米。`
+              ? `包裹尺寸 ${fmtMm(height.packageLengthMm)} × ${fmtMm(height.packageWidthMm)} 毫米，货物高度范围 ${fmtMm(height.minHeightMm)} 到 ${fmtMm(height.maxHeightMm)} 毫米，实际工作距离 ${fmtRange(height.nearWorkingDistanceMm, height.farWorkingDistanceMm)} 毫米。`
               : ''}
           </desc>
 
@@ -287,9 +308,9 @@ export function Diagram({
               strokeLinejoin="round"
               opacity="0.9"
             >
-              <path d="M 500 448 l 7 4 -7 4" />
-              <path d="M 528 448 l 7 4 -7 4" />
-              <path d="M 556 448 l 7 4 -7 4" />
+              <path d="M 560 448 l 7 4 -7 4" />
+              <path d="M 588 448 l 7 4 -7 4" />
+              <path d="M 616 448 l 7 4 -7 4" />
             </g>
             <text
               x="106"
@@ -304,28 +325,65 @@ export function Diagram({
 
           {height ? (
             <g>
-              <path
-                d={`M 56 482 V ${heightBracketTop}`}
-                stroke={COLOR_REQUIRED}
+              <polygon
+                points={`${pointString(packageShape.backLeft)} ${pointString(packageShape.frontLeft)} ${pointString(packageBottom.frontLeft)} ${pointString(packageBottom.backLeft)}`}
+                fill="#cdb795"
+                stroke="#b49a76"
+                strokeWidth="0.8"
+              />
+              <polygon
+                points={`${pointString(packageShape.backRight)} ${pointString(packageShape.frontRight)} ${pointString(packageBottom.frontRight)} ${pointString(packageBottom.backRight)}`}
+                fill="#d8c4a5"
+                stroke="#b49a76"
+                strokeWidth="0.8"
+              />
+              <polygon
+                points={`${pointString(packageShape.frontLeft)} ${pointString(packageShape.frontRight)} ${pointString(packageBottom.frontRight)} ${pointString(packageBottom.frontLeft)}`}
+                fill="#e3d1b4"
+                stroke="#b49a76"
+                strokeWidth="0.9"
+              />
+              <polygon
+                points={packageShape.points}
+                fill="#ead9bd"
+                stroke="#b49a76"
                 strokeWidth="1"
-                strokeDasharray="3 4"
-                opacity="0.32"
-              />
-              <path
-                d={`M 56 ${heightBracketMinY} V ${heightBracketTop}`}
-                stroke={COLOR_REQUIRED}
-                strokeWidth="1.8"
-                opacity="0.85"
-              />
-              <path
-                d={`M 51 ${heightBracketMinY} H 61 M 51 ${heightBracketTop} H 61`}
-                stroke={COLOR_REQUIRED}
-                strokeWidth="1.1"
-                opacity="0.85"
               />
               <text
-                x="66"
+                x={CX}
+                y={packageShape.frontY + packageSideHeight / 2 + 3}
+                textAnchor="middle"
+                fontSize="9"
+                fontWeight="600"
+                fill="#6f5737"
+              >
+                {`包裹 L${fmtMm(height.packageLengthMm)} × W${fmtMm(
+                  height.packageWidthMm,
+                )} × H${fmtMm(height.minHeightMm)}–${fmtMm(
+                  height.maxHeightMm,
+                )} mm`}
+              </text>
+            </g>
+          ) : null}
+
+          {height ? (
+            <g>
+              <path
+                d={`M ${heightBracketX} ${heightBracketBottom} V ${heightBracketTop}`}
+                stroke={COLOR_REQUIRED}
+                strokeWidth="1.8"
+                opacity="0.88"
+              />
+              <path
+                d={`M ${heightBracketX - 5} ${heightBracketTop} H ${heightBracketX + 5} M ${heightBracketX - 5} ${heightBracketBottom} H ${heightBracketX + 5}`}
+                stroke={COLOR_REQUIRED}
+                strokeWidth="1.1"
+                opacity="0.88"
+              />
+              <text
+                x={heightBracketX - 9}
                 y={heightBracketMidY - 2}
+                textAnchor="end"
                 fontSize="8.5"
                 fill={COLOR_REQUIRED}
                 fontWeight="700"
@@ -333,8 +391,9 @@ export function Diagram({
                 货高
               </text>
               <text
-                x="66"
+                x={heightBracketX - 9}
                 y={heightBracketMidY + 10}
+                textAnchor="end"
                 fontSize="8.5"
                 fill={COLOR_REQUIRED}
               >
@@ -761,8 +820,10 @@ export function Diagram({
             <>
               <span className="caption-sep">/</span>
               <span>
-                货高 {fmtMm(height.minHeightMm)}–{fmtMm(height.maxHeightMm)} ·
-                对焦 {fmtMm(height.focusWorkingDistanceMm)} mm
+                包裹 {fmtMm(height.packageLengthMm)}×
+                {fmtMm(height.packageWidthMm)} mm · 货高{' '}
+                {fmtMm(height.minHeightMm)}–{fmtMm(height.maxHeightMm)} · 对焦{' '}
+                {fmtMm(height.focusWorkingDistanceMm)} mm
               </span>
             </>
           ) : null}

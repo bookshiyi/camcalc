@@ -260,7 +260,7 @@ export function ControlPanel({
         </p>
       </Section>
 
-      <Section icon="ruler" title="高度范围 · 物流读码" aside="HEIGHT">
+      <Section icon="ruler" title="包裹尺寸与高度" aside="PACKAGE">
         <Segmented
           label="被测面高度"
           value={height.mode}
@@ -288,7 +288,34 @@ export function ControlPanel({
 
             <div className="field-row">
               <NumberField
-                label="货物高度下限"
+                label="包裹长度 L"
+                value={height.packageLengthMm}
+                onChange={(packageLengthMm) =>
+                  onChange('height', { packageLengthMm })
+                }
+                min={50}
+                max={5000}
+                step={10}
+                unit="mm"
+                hint="沿产线"
+              />
+              <NumberField
+                label="包裹宽度 W"
+                value={height.packageWidthMm}
+                onChange={(packageWidthMm) =>
+                  onChange('height', { packageWidthMm })
+                }
+                min={50}
+                max={5000}
+                step={10}
+                unit="mm"
+                hint="横向"
+              />
+            </div>
+
+            <div className="field-row">
+              <NumberField
+                label="包裹高度下限 H"
                 value={height.minHeightMm}
                 onChange={(minHeightMm) =>
                   onChange('height', { minHeightMm })
@@ -299,7 +326,7 @@ export function ControlPanel({
                 unit="mm"
               />
               <NumberField
-                label="货物高度上限"
+                label="包裹高度上限 H"
                 value={height.maxHeightMm}
                 onChange={(maxHeightMm) =>
                   onChange('height', { maxHeightMm })
@@ -312,6 +339,14 @@ export function ControlPanel({
             </div>
 
             <div className="derived-readout">
+              <div>
+                <span>包裹尺寸 L×W×H</span>
+                <strong>
+                  {fmtMm(height.packageLengthMm)} ×{' '}
+                  {fmtMm(height.packageWidthMm)} ×{' '}
+                  {fmtMm(height.minHeightMm)}–{fmtMm(height.maxHeightMm)} mm
+                </strong>
+              </div>
               <div>
                 <span>实际 WD 范围</span>
                 <strong>
@@ -342,7 +377,7 @@ export function ControlPanel({
             </div>
 
             <p className="inline-note">
-              近点（高货）视场最小，远点（矮货）像素/模块最低；固定对焦需让景深覆盖整个货高范围。
+              包裹长宽只用于示意与方案沟通，不改变光学约束；读码约束由条码尺寸、静区和位置偏差决定。近点（高货）视场最小，远点（矮货）像素/模块最低。固定对焦需让景深覆盖整个货高范围。
             </p>
           </>
         ) : (

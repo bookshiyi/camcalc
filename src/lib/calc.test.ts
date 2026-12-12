@@ -248,6 +248,8 @@ describe('calculate', () => {
     inputs.height = {
       mode: 'range',
       mountingHeightMm: 900,
+      packageLengthMm: 600,
+      packageWidthMm: 400,
       minHeightMm: 100,
       maxHeightMm: 800,
     };
@@ -276,6 +278,8 @@ describe('calculate', () => {
     inputs.height = {
       mode: 'range',
       mountingHeightMm: 1400,
+      packageLengthMm: 600,
+      packageWidthMm: 400,
       minHeightMm: 100,
       maxHeightMm: 700,
     };
@@ -306,6 +310,8 @@ describe('calculate', () => {
     inputs.height = {
       mode: 'range',
       mountingHeightMm: 250,
+      packageLengthMm: 600,
+      packageWidthMm: 400,
       minHeightMm: 100,
       maxHeightMm: 300,
     };
@@ -335,6 +341,8 @@ describe('calculate', () => {
     inputs.height = {
       mode: 'range',
       mountingHeightMm: 900,
+      packageLengthMm: 600,
+      packageWidthMm: 400,
       minHeightMm: 100,
       maxHeightMm: 300,
     };

@@ -62,6 +62,10 @@ export interface HeightSettings {
   mode: HeightMode;
   /** Distance from the lens front to the conveyor surface. */
   mountingHeightMm: number;
+  /** Package length along the conveyor, in millimetres. */
+  packageLengthMm: number;
+  /** Package width across the conveyor, in millimetres. */
+  packageWidthMm: number;
   /** Package top surface above the conveyor, lower bound. */
   minHeightMm: number;
   /** Package top surface above the conveyor, upper bound. */
@@ -117,6 +121,8 @@ export interface BandwidthReadout {
 
 export interface HeightAnalysis {
   mountingHeightMm: number;
+  packageLengthMm: number;
+  packageWidthMm: number;
   minHeightMm: number;
   maxHeightMm: number;
   rangeMm: number;
