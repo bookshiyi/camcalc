@@ -239,9 +239,6 @@ export function Diagram({
 
   const extensionStartX =
     CX + Math.max(packageTopWidth, drawW, drawReqW, 40) / 2 + 8;
-  const fovLabel = valid
-    ? `${fmtDimension(fovW)} × ${fmtDimension(fovH)} mm`
-    : '参数无效 · 请检查工作距离';
   const wdLabel = height
     ? fmtRange(
         height.nearWorkingDistanceMm,
@@ -253,6 +250,35 @@ export function Diagram({
   const heightBracketBottom = packageBottom.frontLeft[1];
   const heightBracketMidY =
     (heightBracketTop + heightBracketBottom) / 2;
+
+  // Mounting height: lens front down to the parcel support surface.
+  const mountBracketX = 148;
+  const mountBracketTop = LENS_Y;
+  const mountBracketBottom = packageBottom.frontLeft[1];
+  const mountBracketMidY = (mountBracketTop + mountBracketBottom) / 2;
+
+  // FOV dimensions are drawn on the blue projection itself: W across the
+  // front edge, H along the right (depth) edge.
+  const fovWidthDimY = fovShape.frontY + 10;
+  const fovHeightDimX = 14;
+  const fovHeightFront: Point = [
+    fovShape.frontRight[0] + fovHeightDimX,
+    fovShape.frontRight[1],
+  ];
+  const fovHeightBack: Point = [
+    fovShape.backRight[0] + fovHeightDimX,
+    fovShape.backRight[1],
+  ];
+  const fovHeightMidY =
+    (fovHeightFront[1] + fovHeightBack[1]) / 2;
+  const fovHeightMidX =
+    (fovHeightFront[0] + fovHeightBack[0]) / 2;
+  const fovWLabel = valid
+    ? `FOV W ${fmtDimension(fovW)} mm`
+    : 'FOV W —';
+  const fovHLabel = valid
+    ? `FOV H ${fmtDimension(fovH)} mm`
+    : 'FOV H —';
 
   const statusLabel = !valid
     ? '参数无效'
@@ -290,7 +316,7 @@ export function Diagram({
             {fmtMm(inputs.barcode.widthMm)} × {fmtMm(inputs.barcode.heightMm)}{' '}
             毫米。
             {height
-              ? `包裹尺寸 ${fmtMm(height.packageLengthMm)} × ${fmtMm(height.packageWidthMm)} 毫米，货物高度范围 ${fmtMm(height.minHeightMm)} 到 ${fmtMm(height.maxHeightMm)} 毫米，实际工作距离 ${fmtRange(height.nearWorkingDistanceMm, height.farWorkingDistanceMm)} 毫米。`
+              ? `相机安装高度 ${fmtMm(height.mountingHeightMm)} 毫米，包裹尺寸 ${fmtMm(height.packageLengthMm)} × ${fmtMm(height.packageWidthMm)} 毫米，货物高度范围 ${fmtMm(height.minHeightMm)} 到 ${fmtMm(height.maxHeightMm)} 毫米，实际工作距离 ${fmtRange(height.nearWorkingDistanceMm, height.farWorkingDistanceMm)} 毫米。`
               : ''}
           </desc>
 
@@ -760,59 +786,136 @@ export function Diagram({
             ) : null}
           </g>
 
-          {/* FOV width dimension */}
+          {/* FOV width / height annotated directly on the blue projection */}
           <g>
             <path
-              d={`M ${fovShape.frontLeft[0]} ${fovShape.frontY} V 522`}
+              d={`M ${fovShape.frontLeft[0]} ${fovShape.frontY} V ${fovWidthDimY + 4}`}
               stroke="#94a3b8"
               strokeWidth="1"
               strokeDasharray="3 4"
               opacity="0.6"
             />
             <path
-              d={`M ${fovShape.frontRight[0]} ${fovShape.frontY} V 522`}
+              d={`M ${fovShape.frontRight[0]} ${fovShape.frontY} V ${fovWidthDimY + 4}`}
               stroke="#94a3b8"
               strokeWidth="1"
               strokeDasharray="3 4"
               opacity="0.6"
             />
             <path
-              d={`M ${fovShape.frontLeft[0]} 518 H ${fovShape.frontRight[0]}`}
+              d={`M ${fovShape.frontLeft[0]} ${fovWidthDimY} H ${fovShape.frontRight[0]}`}
               stroke="#64748b"
               strokeWidth="1.2"
               markerStart="url(#dimArrow)"
               markerEnd="url(#dimArrow)"
             />
-            <rect
-              x={CX - 112}
-              y="524"
-              width="224"
-              height="32"
-              rx="6"
-              fill="#ffffff"
-              fillOpacity="0.94"
-              stroke="#e2e8f0"
-            />
             <text
               x={CX}
-              y="536"
+              y={fovWidthDimY - 4}
               textAnchor="middle"
               fontSize="9"
-              fill="#64748b"
+              fontWeight="700"
+              fill={fovColor}
+              stroke="#ffffff"
+              strokeWidth="3"
+              paintOrder="stroke"
             >
-              货物顶面投影 FOV
-              {height ? ` @ H${fmtMm(height.focusHeightMm)}` : ''}
+              {fovWLabel}
+            </text>
+
+            <path
+              d={`M ${fovShape.frontRight[0]} ${fovShape.frontRight[1]} H ${fovHeightFront[0]}`}
+              stroke="#94a3b8"
+              strokeWidth="1"
+              strokeDasharray="3 4"
+              opacity="0.6"
+            />
+            <path
+              d={`M ${fovShape.backRight[0]} ${fovShape.backRight[1]} H ${fovHeightBack[0]}`}
+              stroke="#94a3b8"
+              strokeWidth="1"
+              strokeDasharray="3 4"
+              opacity="0.6"
+            />
+            <path
+              d={`M ${fovHeightBack[0]} ${fovHeightBack[1]} L ${fovHeightFront[0]} ${fovHeightFront[1]}`}
+              stroke="#64748b"
+              strokeWidth="1.2"
+              markerStart="url(#dimArrow)"
+              markerEnd="url(#dimArrow)"
+            />
+            <text
+              x={fovHeightMidX + 8}
+              y={fovHeightMidY - 4}
+              fontSize="9"
+              fontWeight="700"
+              fill={fovColor}
+              stroke="#ffffff"
+              strokeWidth="3"
+              paintOrder="stroke"
+            >
+              {fovHLabel}
+            </text>
+          </g>
+
+          {/* mounting height: lens front to the support surface. Keep the
+              input available even when the calculated result is invalid so
+              it can always be corrected from the diagram. */}
+          <g>
+            <path
+              d={`M ${mountBracketX} ${mountBracketTop} H 330`}
+              stroke="#94a3b8"
+              strokeWidth="1"
+              strokeDasharray="3 4"
+              opacity="0.6"
+            />
+            <path
+              d={`M ${mountBracketX} ${mountBracketBottom} H ${packageShape.frontLeft[0]}`}
+              stroke="#94a3b8"
+              strokeWidth="1"
+              strokeDasharray="3 4"
+              opacity="0.6"
+            />
+            <path
+              d={`M ${mountBracketX} ${mountBracketTop} V ${mountBracketBottom}`}
+              stroke="#64748b"
+              strokeWidth="1.2"
+              markerStart="url(#dimArrow)"
+              markerEnd="url(#dimArrow)"
+            />
+            <text
+              x={mountBracketX - 6}
+              y={mountBracketTop - 5}
+              textAnchor="end"
+              fontSize="8"
+              fill="#94a3b8"
+            >
+              镜头前端
             </text>
             <text
-              x={CX}
-              y="550"
-              textAnchor="middle"
-              fontSize="11"
-              fontWeight="600"
-              fill={valid ? '#334155' : '#b45309'}
+              x={mountBracketX - 6}
+              y={mountBracketBottom + 11}
+              textAnchor="end"
+              fontSize="8"
+              fill="#94a3b8"
             >
-              {fovLabel}
+              支撑面
             </text>
+            <SvgDimensionInput
+              x={80}
+              y={mountBracketMidY - 13.5}
+              width={136}
+              height={27}
+              label="安装高度"
+              ariaLabel="相机安装高度"
+              value={inputs.height.mountingHeightMm}
+              min={100}
+              max={10000}
+              step={10}
+              onChange={(mountingHeightMm) =>
+                onChange('height', { mountingHeightMm })
+              }
+            />
           </g>
 
           {/* direct dimension inputs on the carton edges */}
@@ -851,20 +954,8 @@ export function Diagram({
                 }
               />
               <SvgDimensionInput
-                x={52}
+                x={20}
                 y={437}
-                width={112}
-                height={27}
-                label="Hmin"
-                ariaLabel="包裹高度下限 H"
-                value={height.minHeightMm}
-                onChange={(minHeightMm) =>
-                  onChange('height', { minHeightMm })
-                }
-              />
-              <SvgDimensionInput
-                x={52}
-                y={470}
                 width={112}
                 height={27}
                 label="Hmax"
@@ -872,6 +963,18 @@ export function Diagram({
                 value={height.maxHeightMm}
                 onChange={(maxHeightMm) =>
                   onChange('height', { maxHeightMm })
+                }
+              />
+              <SvgDimensionInput
+                x={20}
+                y={470}
+                width={112}
+                height={27}
+                label="Hmin"
+                ariaLabel="包裹高度下限 H"
+                value={height.minHeightMm}
+                onChange={(minHeightMm) =>
+                  onChange('height', { minHeightMm })
                 }
               />
             </g>
