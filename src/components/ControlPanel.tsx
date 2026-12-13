@@ -208,20 +208,20 @@ export function ControlPanel({
       <Section icon="ruler" title="包裹尺寸与高度" aside="PACKAGE">
         {rangeMode ? (
           <>
-            <NumberField
-              label="相机安装高度"
-              value={height.mountingHeightMm}
-              onChange={(mountingHeightMm) =>
-                onChange('height', { mountingHeightMm })
-              }
-              min={100}
-              max={10000}
-              step={10}
-              unit="mm"
-              hint="镜头前端到支撑面"
-            />
-
             <div className="panel-package-fields">
+              <NumberField
+                label="相机安装高度"
+                value={height.mountingHeightMm}
+                onChange={(mountingHeightMm) =>
+                  onChange('height', { mountingHeightMm })
+                }
+                min={100}
+                max={10000}
+                step={10}
+                unit="mm"
+                hint="镜头前端到支撑面"
+              />
+
               <div className="field-row">
                 <NumberField
                   label="包裹长度 L"
@@ -277,6 +277,10 @@ export function ControlPanel({
 
             <div className="derived-readout">
               <div>
+                <span>相机安装高度</span>
+                <strong>{fmtMm(height.mountingHeightMm)} mm</strong>
+              </div>
+              <div>
                 <span>包裹尺寸 L×W×H</span>
                 <strong>
                   {fmtMm(height.packageLengthMm)} ×{' '}
@@ -325,36 +329,6 @@ export function ControlPanel({
       </Section>
 
       <Section icon="camera" title="光学系统" aside="OPTICS">
-        {rangeMode ? (
-          <div className="derived-field">
-            <div className="field-head">
-              <span>工作距离 WD</span>
-              <span className="field-hint">安装高度 − 货高中点</span>
-            </div>
-            <div className="derived-value">
-              {fmtMm(result.workingDistanceMm)}
-              <small>mm</small>
-            </div>
-          </div>
-        ) : (
-          <NumberField
-            label="工作距离 WD"
-            value={optics.workingDistanceMm}
-            onChange={(workingDistanceMm) =>
-              onChange('optics', { workingDistanceMm })
-            }
-            min={20}
-            max={5000}
-            step={10}
-            unit="mm"
-            slider
-            sliderMin={50}
-            sliderMax={2000}
-            sliderStep={10}
-            hint="镜头前端到被测面"
-          />
-        )}
-
         <NumberField
           label="焦距 f"
           value={optics.focalLengthMm}

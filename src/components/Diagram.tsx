@@ -9,7 +9,7 @@ const PLANE_Y = 400;
 const MAX_W = 310;
 const MAX_D = 58;
 const PERSPECTIVE = 0.8;
-const DIM_X = 566;
+const WD_DIM_X = 40;
 const COLOR_FOV = '#1668e3';
 const COLOR_FOV_FAIL = '#d92d20';
 const COLOR_REQUIRED = '#b45309';
@@ -237,8 +237,6 @@ export function Diagram({
     (_, index) => (index + 1) / gridCount,
   );
 
-  const extensionStartX =
-    CX + Math.max(packageTopWidth, drawW, drawReqW, 40) / 2 + 8;
   const wdLabel = height
     ? fmtRange(
         height.nearWorkingDistanceMm,
@@ -446,15 +444,22 @@ export function Diagram({
 
           {height ? (
             <g>
-              {/* width dimension across the front top edge */}
+              {/* width dimension below the package, outside the carton */}
               <path
-                d={`M ${packageShape.frontLeft[0]} 447 H 298 M 422 447 H ${packageShape.frontRight[0]}`}
+                d={`M ${packageShape.frontLeft[0]} ${packageBottom.frontLeft[1]} V 530 M ${packageShape.frontRight[0]} ${packageBottom.frontRight[1]} V 530`}
+                stroke="#475569"
+                strokeWidth="1.1"
+                strokeDasharray="3 3"
+                opacity="0.8"
+              />
+              <path
+                d={`M ${packageShape.frontLeft[0]} 522 H 298 M 422 522 H ${packageShape.frontRight[0]}`}
                 stroke="#475569"
                 strokeWidth="1.3"
                 strokeLinecap="round"
               />
               <path
-                d={`M ${packageShape.frontLeft[0]} 440 V 454 M ${packageShape.frontRight[0]} 440 V 454`}
+                d={`M ${packageShape.frontLeft[0] - 6} 522 H ${packageShape.frontLeft[0]} M ${packageShape.frontRight[0]} 522 H ${packageShape.frontRight[0] + 6}`}
                 stroke="#475569"
                 strokeWidth="1.3"
                 strokeLinecap="round"
@@ -720,32 +725,32 @@ export function Diagram({
             </text>
           </g>
 
-          {/* working distance dimension */}
+          {/* working distance dimension, grouped with the left-side heights */}
           <g>
             <path
-              d={`M ${CX + 29} ${LENS_Y} H ${DIM_X + 22}`}
+              d={`M ${WD_DIM_X} ${LENS_Y} H 330`}
               stroke="#94a3b8"
               strokeWidth="1"
               strokeDasharray="3 4"
               opacity="0.7"
             />
             <path
-              d={`M ${extensionStartX} ${PLANE_Y} H ${DIM_X + 22}`}
+              d={`M ${WD_DIM_X} ${PLANE_Y} H ${fovShape.frontLeft[0]}`}
               stroke="#94a3b8"
               strokeWidth="1"
               strokeDasharray="3 4"
               opacity="0.7"
             />
             <path
-              d={`M ${DIM_X} ${LENS_Y} V ${PLANE_Y}`}
+              d={`M ${WD_DIM_X} ${LENS_Y} V ${PLANE_Y}`}
               stroke="#64748b"
               strokeWidth="1.2"
               markerStart="url(#dimArrow)"
               markerEnd="url(#dimArrow)"
             />
             <rect
-              x={DIM_X + 10}
-              y={wdMid - (height ? 27 : 22)}
+              x={WD_DIM_X - 16}
+              y={wdMid - (height ? 29 : 22)}
               width="116"
               height={height ? 58 : 44}
               rx="8"
@@ -753,16 +758,16 @@ export function Diagram({
               stroke="#e2e8f0"
             />
             <text
-              x={DIM_X + 20}
-              y={wdMid - (height ? 12 : 7)}
+              x={WD_DIM_X - 6}
+              y={wdMid - (height ? 14 : 7)}
               fontSize="9"
               fill="#64748b"
             >
               工作距离 WD
             </text>
             <text
-              x={DIM_X + 20}
-              y={wdMid + (height ? 8 : 14)}
+              x={WD_DIM_X - 6}
+              y={wdMid + (height ? 6 : 14)}
               fontSize={height ? '12' : '15'}
               fontWeight="700"
               fill="#0f172a"
@@ -776,8 +781,8 @@ export function Diagram({
             </text>
             {height ? (
               <text
-                x={DIM_X + 20}
-                y={wdMid + 23}
+                x={WD_DIM_X - 6}
+                y={wdMid + 21}
                 fontSize="8"
                 fill="#94a3b8"
               >
@@ -863,13 +868,6 @@ export function Diagram({
               it can always be corrected from the diagram. */}
           <g>
             <path
-              d={`M ${mountBracketX} ${mountBracketTop} H 330`}
-              stroke="#94a3b8"
-              strokeWidth="1"
-              strokeDasharray="3 4"
-              opacity="0.6"
-            />
-            <path
               d={`M ${mountBracketX} ${mountBracketBottom} H ${packageShape.frontLeft[0]}`}
               stroke="#94a3b8"
               strokeWidth="1"
@@ -929,7 +927,7 @@ export function Diagram({
               />
               <SvgDimensionInput
                 x={297}
-                y={433}
+                y={508}
                 width={126}
                 height={28}
                 label="W"
