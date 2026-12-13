@@ -143,23 +143,32 @@ export function Diagram({
   const reqW = valid && Number.isFinite(result.requiredFov.widthMm) ? result.requiredFov.widthMm : 48;
   const reqH = valid && Number.isFinite(result.requiredFov.heightMm) ? result.requiredFov.heightMm : 21.6;
 
-  const sceneW = Math.max(fovW, reqW, symbolW, 1);
-  const sceneD = Math.max(fovH, reqH, symbolH, 1);
-  const drawW = clamp((fovW / sceneW) * MAX_W, 16, MAX_W);
-  const drawD = clamp((fovH / sceneD) * MAX_D, 12, MAX_D);
-  const drawReqW = clamp((reqW / sceneW) * MAX_W, 12, MAX_W);
-  const drawReqD = clamp((reqH / sceneD) * MAX_D, 8, MAX_D);
-  const drawSymbolW = clamp((symbolW / sceneW) * MAX_W, 9, MAX_W);
-  const drawSymbolD = clamp((symbolH / sceneD) * MAX_D, 5, MAX_D);
+  // The carton is the projection plane. FOV, required FOV and barcode are
+  // scaled from the real package L/W so the blue footprint is the actual
+  // projection onto the parcel surface, not a full-package-sized rectangle.
+  const packageTopWidth = 326;
+  const packageTopDepth = 62;
+  const packageWidthMm = height?.packageWidthMm ?? 0;
+  const packageLengthMm = height?.packageLengthMm ?? 0;
+  const scaleW =
+    height && packageWidthMm > 0
+      ? packageTopWidth / packageWidthMm
+      : MAX_W / Math.max(fovW, reqW, symbolW, 1);
+  const scaleD =
+    height && packageLengthMm > 0
+      ? packageTopDepth / packageLengthMm
+      : MAX_D / Math.max(fovH, reqH, symbolH, 1);
+  const drawW = clamp(fovW * scaleW, 22, 440);
+  const drawD = clamp(fovH * scaleD, 14, 140);
+  const drawReqW = clamp(reqW * scaleW, 12, 440);
+  const drawReqD = clamp(reqH * scaleD, 4, 140);
+  const drawSymbolW = clamp(symbolW * scaleW, 9, 440);
+  const drawSymbolD = clamp(symbolH * scaleD, 5, 140);
 
   const fovShape = footprint(drawW, drawD);
   const reqShape = footprint(drawReqW, drawReqD);
   const symbolShape = footprint(drawSymbolW, drawSymbolD);
 
-  // The carton is a schematic prop: its top face always contains the FOV so
-  // the label remains legible, while the real L/W/H values are annotated.
-  const packageTopWidth = 326;
-  const packageTopDepth = 62;
   const packageSideHeight = 70;
   const packageShape = footprint(packageTopWidth, packageTopDepth);
   const packageBottom = {
@@ -228,9 +237,10 @@ export function Diagram({
     (_, index) => (index + 1) / gridCount,
   );
 
-  const extensionStartX = CX + Math.max(drawW, drawReqW, 40) / 2 + 8;
+  const extensionStartX =
+    CX + Math.max(packageTopWidth, drawW, drawReqW, 40) / 2 + 8;
   const fovLabel = valid
-    ? `FOV ${fmtDimension(fovW)} × ${fmtDimension(fovH)} mm${height ? '（对焦面）' : ''}`
+    ? `${fmtDimension(fovW)} × ${fmtDimension(fovH)} mm`
     : '参数无效 · 请检查工作距离';
   const wdLabel = height
     ? fmtRange(
@@ -405,6 +415,44 @@ export function Diagram({
               >
                 包裹
               </text>
+            </g>
+          ) : null}
+
+          {height ? (
+            <g>
+              {/* width dimension across the front top edge */}
+              <path
+                d={`M ${packageShape.frontLeft[0]} 447 H 298 M 422 447 H ${packageShape.frontRight[0]}`}
+                stroke="#475569"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${packageShape.frontLeft[0]} 440 V 454 M ${packageShape.frontRight[0]} 440 V 454`}
+                stroke="#475569"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+              />
+
+              {/* length dimension along the right depth edge */}
+              <path
+                d={`M ${packageShape.frontRight[0]} ${packageShape.frontRight[1]} l 8 -4 M ${packageShape.backRight[0]} ${packageShape.backRight[1]} l 8 -4`}
+                stroke="#475569"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${packageShape.frontRight[0] + 8} ${packageShape.frontRight[1] - 4} L ${packageShape.backRight[0] + 8} ${packageShape.backRight[1] - 4}`}
+                stroke="#475569"
+                strokeWidth="1.1"
+                strokeDasharray="3 3"
+              />
+              <path
+                d={`M ${(packageShape.frontRight[0] + packageShape.backRight[0]) / 2 + 8} ${(packageShape.frontRight[1] + packageShape.backRight[1]) / 2 - 4} L 531 430`}
+                stroke="#475569"
+                strokeWidth="1"
+                strokeDasharray="3 3"
+              />
             </g>
           ) : null}
 
@@ -736,18 +784,28 @@ export function Diagram({
               markerEnd="url(#dimArrow)"
             />
             <rect
-              x={CX - 94}
-              y="526"
-              width="188"
-              height="22"
+              x={CX - 112}
+              y="524"
+              width="224"
+              height="32"
               rx="6"
               fill="#ffffff"
-              fillOpacity="0.92"
+              fillOpacity="0.94"
               stroke="#e2e8f0"
             />
             <text
               x={CX}
-              y="541"
+              y="536"
+              textAnchor="middle"
+              fontSize="9"
+              fill="#64748b"
+            >
+              货物顶面投影 FOV
+              {height ? ` @ H${fmtMm(height.focusHeightMm)}` : ''}
+            </text>
+            <text
+              x={CX}
+              y="550"
               textAnchor="middle"
               fontSize="11"
               fontWeight="600"
