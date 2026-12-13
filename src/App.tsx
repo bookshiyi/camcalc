@@ -101,7 +101,7 @@ export default function App() {
 
       <main className="workspace">
         <div className="visual-area">
-          <Diagram inputs={inputs} result={result} />
+          <Diagram inputs={inputs} result={result} onChange={update} />
         </div>
         <div className="controls-area">
           <ControlPanel

@@ -112,3 +112,68 @@
     padding-left: 16px;
   }
 }
+
+/* Direct package dimension inputs drawn on the carton edges. */
+.diagram-dim-inputs {
+  display: block;
+}
+
+.svg-field {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 100%;
+  padding: 0 5px;
+  border: 1px solid rgba(148, 163, 184, 0.8);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.12);
+  font-family: var(--font-sans);
+}
+
+.svg-field label {
+  flex: none;
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.svg-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.svg-field input::-webkit-outer-spin-button,
+.svg-field input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.svg-field input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.svg-field span {
+  flex: none;
+  color: var(--faint);
+  font-size: 7px;
+  line-height: 1;
+}
+
+@media (max-width: 760px) {
+  .diagram-dim-inputs {
+    display: none;
+  }
+}

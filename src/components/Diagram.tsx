@@ -1,5 +1,6 @@
+import { useEffect, useId, useRef, useState } from 'react';
 import { fmt, fmtDimension, fmtMm, fmtRange, clamp } from '../lib/format';
-import type { CalcResult, Inputs } from '../lib/types';
+import type { CalcResult, Inputs, UpdateInputs } from '../lib/types';
 import { Icon } from './ui';
 
 const CX = 360;
@@ -50,12 +51,88 @@ function pointString(point: Point): string {
   return `${point[0]},${point[1]}`;
 }
 
+function SvgDimensionInput({
+  x,
+  y,
+  width,
+  height,
+  label,
+  ariaLabel,
+  value,
+  onChange,
+  min = 0,
+  max = 10000,
+  step = 10,
+}: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  label: string;
+  ariaLabel: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+}) {
+  const id = useId();
+  const [draft, setDraft] = useState(() => String(value));
+  const focused = useRef(false);
+
+  useEffect(() => {
+    if (!focused.current) setDraft(String(value));
+  }, [value]);
+
+  return (
+    <foreignObject
+      x={x}
+      y={y}
+      width={width}
+      height={height}
+      className="diagram-dim-inputs"
+    >
+      <div className="svg-field">
+        <label htmlFor={id}>{label}</label>
+        <input
+          id={id}
+          type="number"
+          aria-label={ariaLabel}
+          min={min}
+          max={max}
+          step={step}
+          value={draft}
+          onFocus={() => {
+            focused.current = true;
+          }}
+          onBlur={() => {
+            focused.current = false;
+            setDraft(String(value));
+          }}
+          onChange={(event) => {
+            const raw = event.target.value;
+            setDraft(raw);
+            const parsed = Number(raw);
+            if (raw.trim() !== '' && Number.isFinite(parsed)) {
+              onChange(parsed);
+            }
+          }}
+          onWheel={(event) => event.currentTarget.blur()}
+        />
+        <span>mm</span>
+      </div>
+    </foreignObject>
+  );
+}
+
 export function Diagram({
   inputs,
   result,
+  onChange,
 }: {
   inputs: Inputs;
   result: CalcResult;
+  onChange: UpdateInputs;
 }) {
   const valid = result.valid;
   const height = result.height;
@@ -319,17 +396,14 @@ export function Diagram({
               />
               <text
                 x={CX}
-                y={packageShape.frontY + packageSideHeight / 2 + 3}
+                y={packageShape.frontY + packageSideHeight - 10}
                 textAnchor="middle"
-                fontSize="9"
+                fontSize="8.5"
                 fontWeight="600"
                 fill="#6f5737"
+                opacity="0.8"
               >
-                {`包裹 L${fmtMm(height.packageLengthMm)} × W${fmtMm(
-                  height.packageWidthMm,
-                )} × H${fmtMm(height.minHeightMm)}–${fmtMm(
-                  height.maxHeightMm,
-                )} mm`}
+                包裹
               </text>
             </g>
           ) : null}
@@ -348,25 +422,12 @@ export function Diagram({
                 strokeWidth="1.1"
                 opacity="0.88"
               />
-              <text
-                x={heightBracketX - 9}
-                y={heightBracketMidY - 2}
-                textAnchor="end"
-                fontSize="8.5"
-                fill={COLOR_REQUIRED}
-                fontWeight="700"
-              >
-                货高
-              </text>
-              <text
-                x={heightBracketX - 9}
-                y={heightBracketMidY + 10}
-                textAnchor="end"
-                fontSize="8.5"
-                fill={COLOR_REQUIRED}
-              >
-                {fmtMm(height.minHeightMm)}–{fmtMm(height.maxHeightMm)} mm
-              </text>
+              <path
+                d={`M 164 ${heightBracketMidY - 17} H ${heightBracketX - 2} M 164 ${heightBracketMidY + 17} H ${heightBracketX - 2}`}
+                stroke={COLOR_REQUIRED}
+                strokeWidth="0.8"
+                opacity="0.42"
+              />
             </g>
           ) : null}
 
@@ -695,6 +756,68 @@ export function Diagram({
               {fovLabel}
             </text>
           </g>
+
+          {/* direct dimension inputs on the carton edges */}
+          {height ? (
+            <g>
+              <path
+                d="M 523 431 H 531"
+                stroke="#b49a76"
+                strokeWidth="1"
+                opacity="0.7"
+              />
+              <SvgDimensionInput
+                x={297}
+                y={433}
+                width={126}
+                height={28}
+                label="W"
+                ariaLabel="包裹宽度 W"
+                value={height.packageWidthMm}
+                min={50}
+                onChange={(packageWidthMm) =>
+                  onChange('height', { packageWidthMm })
+                }
+              />
+              <SvgDimensionInput
+                x={531}
+                y={416}
+                width={104}
+                height={28}
+                label="L"
+                ariaLabel="包裹长度 L"
+                value={height.packageLengthMm}
+                min={50}
+                onChange={(packageLengthMm) =>
+                  onChange('height', { packageLengthMm })
+                }
+              />
+              <SvgDimensionInput
+                x={52}
+                y={437}
+                width={112}
+                height={27}
+                label="Hmin"
+                ariaLabel="包裹高度下限 H"
+                value={height.minHeightMm}
+                onChange={(minHeightMm) =>
+                  onChange('height', { minHeightMm })
+                }
+              />
+              <SvgDimensionInput
+                x={52}
+                y={470}
+                width={112}
+                height={27}
+                label="Hmax"
+                ariaLabel="包裹高度上限 H"
+                value={height.maxHeightMm}
+                onChange={(maxHeightMm) =>
+                  onChange('height', { maxHeightMm })
+                }
+              />
+            </g>
+          ) : null}
 
           {/* legend */}
           <g transform="translate(24,26)">

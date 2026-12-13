@@ -218,59 +218,61 @@ export function ControlPanel({
               max={10000}
               step={10}
               unit="mm"
-              hint="镜头前端到皮带面"
+              hint="镜头前端到支撑面"
             />
 
-            <div className="field-row">
-              <NumberField
-                label="包裹长度 L"
-                value={height.packageLengthMm}
-                onChange={(packageLengthMm) =>
-                  onChange('height', { packageLengthMm })
-                }
-                min={50}
-                max={5000}
-                step={10}
-                unit="mm"
-                hint="沿产线"
-              />
-              <NumberField
-                label="包裹宽度 W"
-                value={height.packageWidthMm}
-                onChange={(packageWidthMm) =>
-                  onChange('height', { packageWidthMm })
-                }
-                min={50}
-                max={5000}
-                step={10}
-                unit="mm"
-                hint="横向"
-              />
-            </div>
+            <div className="panel-package-fields">
+              <div className="field-row">
+                <NumberField
+                  label="包裹长度 L"
+                  value={height.packageLengthMm}
+                  onChange={(packageLengthMm) =>
+                    onChange('height', { packageLengthMm })
+                  }
+                  min={50}
+                  max={5000}
+                  step={10}
+                  unit="mm"
+                  hint="沿物流方向"
+                />
+                <NumberField
+                  label="包裹宽度 W"
+                  value={height.packageWidthMm}
+                  onChange={(packageWidthMm) =>
+                    onChange('height', { packageWidthMm })
+                  }
+                  min={50}
+                  max={5000}
+                  step={10}
+                  unit="mm"
+                  hint="横向"
+                />
+              </div>
 
-            <div className="field-row">
-              <NumberField
-                label="包裹高度下限 H"
-                value={height.minHeightMm}
-                onChange={(minHeightMm) =>
-                  onChange('height', { minHeightMm })
-                }
-                min={0}
-                max={5000}
-                step={10}
-                unit="mm"
-              />
-              <NumberField
-                label="包裹高度上限 H"
-                value={height.maxHeightMm}
-                onChange={(maxHeightMm) =>
-                  onChange('height', { maxHeightMm })
-                }
-                min={0}
-                max={5000}
-                step={10}
-                unit="mm"
-              />
+              <div className="field-row">
+                <NumberField
+                  label="包裹高度下限 H"
+                  value={height.minHeightMm}
+                  onChange={(minHeightMm) =>
+                    onChange('height', { minHeightMm })
+                  }
+                  min={0}
+                  max={5000}
+                  step={10}
+                  unit="mm"
+                />
+                <NumberField
+                  label="包裹高度上限 H"
+                  value={height.maxHeightMm}
+                  onChange={(maxHeightMm) =>
+                    onChange('height', { maxHeightMm })
+                  }
+                  min={0}
+                  max={5000}
+                  step={10}
+                  unit="mm"
+                />
+              </div>
             </div>
 
             <div className="derived-readout">
@@ -312,7 +314,7 @@ export function ControlPanel({
             </div>
 
             <p className="inline-note">
-              包裹长宽只用于示意与方案沟通，不改变光学约束；读码约束由条码尺寸、静区和位置偏差决定。近点（高货）视场最小，远点（矮货）像素/模块最低。固定对焦需让景深覆盖整个货高范围。
+              包裹长宽高可直接在左侧纸箱的三条边上编辑（小屏时在下方输入）。长宽只用于示意与方案沟通，不改变光学约束；读码约束由条码尺寸、静区和位置偏差决定。近点（高货）视场最小，远点（矮货）像素/模块最低。固定对焦需让景深覆盖整个货高范围。
             </p>
           </>
         ) : (
